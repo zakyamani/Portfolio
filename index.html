@@ -161,14 +161,51 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        .top-label {
-            font-family: var(--font-mono);
-            font-size: 0.8rem;
-            color: #64748b;
-            text-transform: uppercase;
-            text-align: right;
-            margin-bottom: 60px;
-            letter-spacing: 1px;
+        /* Top Bar & Theme Toggle */
+        .top-bar {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 40px;
+        }
+
+        .theme-toggle-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-light);
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle-btn:hover {
+            color: var(--accent);
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 229, 155, 0.15);
+        }
+
+        /* Light Mode Variables & Overrides */
+        body.light-mode {
+            --bg-color: #f8fafc;
+            --sidebar-bg: #ffffff;
+            --text-main: #475569;
+            --text-light: #0f172a;
+            --accent: #059669;
+            --grid-color: rgba(0, 0, 0, 0.04);
+            --border-color: rgba(0, 0, 0, 0.1);
+        }
+
+        body.light-mode .game-card, 
+        body.light-mode .tags .tag, 
+        body.light-mode .social-btn,
+        body.light-mode .sidebar-toggle,
+        body.light-mode .theme-toggle-btn {
+            background: rgba(0, 0, 0, 0.03);
         }
 
         /* Typography */
@@ -455,7 +492,12 @@
     </nav>
 
     <main class="main-content" id="mainContent">
-        <div class="top-label">IF STUDENT</div>
+        <div class="top-bar">
+            <button id="themeToggle" class="theme-toggle-btn" title="Toggle Light/Dark Mode">
+                <svg id="sunIcon" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                <svg id="moonIcon" style="display: none;" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </button>
+        </div>
 
         <!-- ================= HOME PAGE ================= -->
         <div id="home" class="page-section active">
@@ -592,19 +634,19 @@
             <h2>Favorite Games</h2>
             <div class="games-grid">
                 <div class="game-card">
-                    <img src="image_12a695.jpg" alt="Valorant" class="game-image">
+                    <img src="Valorant.jpg" alt="Valorant" class="game-image">
                     <div class="game-title">Valorant</div>
                 </div>
                 <div class="game-card">
-                    <img src="image_12a650.png" alt="Counter-Strike 2" class="game-image">
+                    <img src="CS2.jpg" alt="Counter-Strike 2" class="game-image">
                     <div class="game-title">Counter-Strike 2</div>
                 </div>
                 <div class="game-card">
-                    <img src="image_12a614.jpg" alt="Warcraft III: The Frozen Throne" class="game-image">
+                    <img src="Warcraft3.jpg" alt="Warcraft III: The Frozen Throne" class="game-image">
                     <div class="game-title">Warcraft III: The Frozen Throne</div>
                 </div>
                 <div class="game-card">
-                    <img src="image_12a5d4.png" alt="Dragon Ball Xenoverse 2" class="game-image">
+                    <img src="DBXV2.jpeg" alt="Dragon Ball Xenoverse 2" class="game-image">
                     <div class="game-title">Dragon Ball Xenoverse 2</div>
                 </div>
             </div>
@@ -638,14 +680,15 @@
                     <div class="item-title">Fluent</div>
                     <div class="item-status">&bull; active</div>
                 </div>
-                <div class="item-subtitle">Software Engineering Project</div>
+                <div class="item-subtitle">Hackathon Project</div>
                 <p style="margin-top: 15px;">
-                    A collaborative software engineering project focusing on modern development practices and efficient code architecture. Hosted and maintained on GitHub.
+                    A mobile app for financial literacy.
                 </p>
                 <div class="tags" style="margin-top: 20px;">
-                    <span class="tag">Software Engineering</span>
-                    <span class="tag">Collaboration</span>
-                    <span class="tag">GitHub</span>
+                    <span class="tag">Backend</span>
+                    <span class="tag">FastAPI</span>
+                    <span class="tag">NeonDB</span>
+                    <span class="tag">REST API</span>
                 </div>
                 <a href="https://github.com/vescentongit/Fluent" target="_blank" class="btn-outline">
                     View Repository &nbsp; &#x2197;
@@ -719,6 +762,37 @@
         }
         setInterval(updateClock, 1000);
         updateClock();
+
+        // Theme Toggle Logic
+        const themeToggleBtn = document.getElementById('themeToggle');
+        const sunIcon = document.getElementById('sunIcon');
+        const moonIcon = document.getElementById('moonIcon');
+
+        // Retrieve saved theme or default to 'dark'
+        const currentTheme = localStorage.getItem('theme') || 'dark';
+
+        if (currentTheme === 'light') {
+            document.body.classList.add('light-mode');
+            sunIcon.style.display = 'none';
+            moonIcon.style.display = 'block';
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            document.body.classList.toggle('light-mode');
+            let theme = 'dark';
+            
+            if (document.body.classList.contains('light-mode')) {
+                theme = 'light';
+                sunIcon.style.display = 'none';
+                moonIcon.style.display = 'block';
+            } else {
+                sunIcon.style.display = 'block';
+                moonIcon.style.display = 'none';
+            }
+            
+            localStorage.setItem('theme', theme);
+        });
+
     </script>
 </body>
 </html>
