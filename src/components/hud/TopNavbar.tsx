@@ -38,7 +38,7 @@ export default function TopNavbar({ view, onViewChange, theme, onToggleTheme, on
 
   const identity = (
     <div className="flex min-w-0 items-center gap-2.5">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200/90 bg-zinc-100/80 p-1 dark:border-white/10 dark:bg-white/[0.04]">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300/85 bg-zinc-200/60 p-1 dark:border-white/10 dark:bg-white/[0.04]">
         {logoSrc && <img src={logoSrc} alt="" width={28} height={28} className="h-full w-full object-contain" />}
       </div>
       <div className="min-w-0 leading-tight">
@@ -63,9 +63,9 @@ export default function TopNavbar({ view, onViewChange, theme, onToggleTheme, on
     <button
       type="button"
       onClick={onOpenSearch}
-      className={`group hidden items-center gap-2.5 text-xs text-zinc-500 transition-colors hover:text-zinc-900 lg:flex dark:text-zinc-400 dark:hover:text-zinc-100 ${
+      className={`group hidden items-center gap-2.5 text-xs text-zinc-600 transition-colors hover:text-zinc-950 lg:flex dark:text-zinc-400 dark:hover:text-zinc-100 ${
         docked
-          ? 'h-9 rounded-lg border border-zinc-200/90 bg-zinc-100/60 pl-3 pr-2 hover:border-zinc-300 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/15'
+          ? 'h-9 rounded-lg border border-zinc-300/85 bg-zinc-200/50 pl-3 pr-2 hover:border-zinc-400/80 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/15'
           : 'glass h-11 rounded-xl pl-3.5 pr-2.5'
       }`}
       aria-label="Search nodes (Ctrl+K)"
@@ -94,7 +94,7 @@ export default function TopNavbar({ view, onViewChange, theme, onToggleTheme, on
       <div
         role="radiogroup"
         aria-label="View mode"
-        className="flex items-center rounded-lg border border-zinc-200/80 bg-zinc-100/80 p-0.5 dark:border-white/[0.08] dark:bg-white/[0.04]"
+        className="flex items-center rounded-lg border border-zinc-300/85 bg-zinc-200/65 p-0.5 dark:border-white/[0.08] dark:bg-white/[0.04]"
       >
         {(
           [
@@ -113,8 +113,8 @@ export default function TopNavbar({ view, onViewChange, theme, onToggleTheme, on
               onClick={() => onViewChange(v)}
               className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-all ${
                 active
-                  ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-white'
-                  : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                  ? 'bg-[#f4f5f7] text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-white'
+                  : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
               }`}
             >
               <Icon className={`h-3.5 w-3.5 ${active ? 'text-brand-500' : ''}`} aria-hidden="true" />
@@ -148,7 +148,7 @@ export default function TopNavbar({ view, onViewChange, theme, onToggleTheme, on
 
   if (docked) {
     return (
-      <header className="no-print fixed inset-x-0 top-0 z-30 h-14 border-b border-zinc-200/90 bg-[#fafafa]/88 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#090a0e]/88">
+      <header className="no-print fixed inset-x-0 top-0 z-30 h-14 border-b border-zinc-300/85 bg-[#e4e6eb]/90 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#090a0e]/90">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-4">
             {identity}

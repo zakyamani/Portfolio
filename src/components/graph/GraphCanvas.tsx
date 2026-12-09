@@ -285,7 +285,7 @@ export default function GraphCanvas({
       if (n.kind === 'root') {
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fillStyle = dark ? '#12141c' : '#ffffff';
+        ctx.fillStyle = dark ? '#12141c' : '#eef0f4';
         ctx.fill();
         const logo = logoRef.current;
         if (logo) {

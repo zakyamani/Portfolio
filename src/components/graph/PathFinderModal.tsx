@@ -102,7 +102,7 @@ export default function PathFinderModal({
           onChange(e.target.value);
           setResult(null);
         }}
-        className="h-10 w-full truncate rounded-xl border border-slate-200 bg-white/80 px-3 text-sm text-slate-800 dark:border-white/10 dark:bg-slate-800/70 dark:text-slate-100"
+        className="h-10 w-full truncate rounded-xl border border-zinc-300/90 bg-[#e4e6eb]/80 px-3 text-sm text-zinc-800 dark:border-white/10 dark:bg-zinc-800/70 dark:text-zinc-100"
       >
         {CLUSTER_ORDER.map((c) => (
           <optgroup key={c} label={clusterMeta[c].label}>
