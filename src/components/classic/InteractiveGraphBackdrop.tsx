@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { ACCENT_THEMES, type AccentTheme } from '../../data/accentThemes';
 import type { ThemeMode } from '../../types/graph';
 import {
   BACKDROP_RGB,
@@ -12,6 +13,7 @@ import { useWindowSize } from '../../hooks/useWindowSize';
 
 interface InteractiveGraphBackdropProps {
   theme: ThemeMode;
+  accent: AccentTheme;
   activeId: string | null;
   activeNeighbors: Set<string> | null;
 }
@@ -56,12 +58,19 @@ function bezierPoint(
  * 2. Autonomous orange signals that light up nodes and traverse across connecting edges.
  * 3. Elastic spring-damped Bezier bending when the cursor approaches any edge.
  */
-export default function InteractiveGraphBackdrop({ theme, activeId, activeNeighbors }: InteractiveGraphBackdropProps) {
+export default function InteractiveGraphBackdrop({
+  theme,
+  accent,
+  activeId,
+  activeNeighbors,
+}: InteractiveGraphBackdropProps) {
   const { width, height } = useWindowSize();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const themeRef = useRef(theme);
   themeRef.current = theme;
+  const accentRef = useRef(accent);
+  accentRef.current = accent;
   const activeIdRef = useRef(activeId);
   activeIdRef.current = activeId;
   const activeNeighborsRef = useRef(activeNeighbors);
@@ -164,7 +173,8 @@ export default function InteractiveGraphBackdrop({ theme, activeId, activeNeighb
       const mode = themeRef.current;
       const dark = mode === 'dark';
       const style = BACKDROP_STYLE[mode];
-      const { orange: orangeRgb, neutral: neutralRgb } = BACKDROP_RGB[mode];
+      const { neutral: neutralRgb } = BACKDROP_RGB[mode];
+      const orangeRgb = ACCENT_THEMES[accentRef.current].canvas[mode].rgb;
       const actId = activeIdRef.current;
       const actNbs = activeNeighborsRef.current;
 

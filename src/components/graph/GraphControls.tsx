@@ -1,4 +1,5 @@
 import { Layers, Maximize2, RotateCcw, Route, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ACCENT_THEMES, type AccentTheme } from '../../data/accentThemes';
 import { clusterMeta } from '../../data/profileMeta';
 import type { ClusterFilter, ThemeMode } from '../../types/graph';
 
@@ -13,6 +14,7 @@ interface GraphControlsProps {
   pathActive: boolean;
   onClearPath: () => void;
   theme: ThemeMode;
+  accent: AccentTheme;
 }
 
 const FILTERS: { value: ClusterFilter; label: string }[] = [
@@ -35,6 +37,7 @@ export default function GraphControls({
   pathActive,
   onClearPath,
   theme,
+  accent,
 }: GraphControlsProps) {
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex flex-col items-start gap-2 sm:bottom-5 sm:left-5 sm:right-auto">
@@ -49,7 +52,8 @@ export default function GraphControls({
         </span>
         {FILTERS.map(({ value, label }) => {
           const active = filter === value;
-          const color = value === 'all' ? clusterMeta.root.color[theme] : clusterMeta[value].color[theme];
+          const color =
+            value === 'all' ? ACCENT_THEMES[accent].canvas[theme].hex : clusterMeta[value].color[theme];
           return (
             <button
               key={value}

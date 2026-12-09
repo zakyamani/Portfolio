@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, Terminal } from 'lucide-react';
+import { ACCENT_THEMES, type AccentTheme } from '../../data/accentThemes';
 import type { ThemeMode } from '../../types/graph';
 import {
   BACKDROP_RGB,
@@ -20,6 +21,7 @@ interface BfsLoadingScreenProps {
   /** 'initial' runs slightly longer on first visit; 'switch' is brisker when changing pages. */
   mode: 'initial' | 'switch';
   theme: ThemeMode;
+  accent: AccentTheme;
   onComplete: () => void;
 }
 
@@ -254,11 +256,18 @@ function computeMiniGeometry(xs: Float64Array, ys: Float64Array, width: number, 
  * Breadth-First Search while Competitive Programming status logs cycle. When the shortest path is found, the
  * graph zooms to full size and lands exactly on the background graph.
  */
-export default function BfsLoadingScreen({ active, runId, mode, theme, onComplete }: BfsLoadingScreenProps) {
+export default function BfsLoadingScreen({ active, runId, mode, theme, accent, onComplete }: BfsLoadingScreenProps) {
   return (
     <AnimatePresence>
       {active && (
-        <LoaderOverlay key={`bfs-loader-${runId}`} runId={runId} mode={mode} theme={theme} onComplete={onComplete} />
+        <LoaderOverlay
+          key={`bfs-loader-${runId}`}
+          runId={runId}
+          mode={mode}
+          theme={theme}
+          accent={accent}
+          onComplete={onComplete}
+        />
       )}
     </AnimatePresence>
   );
@@ -268,10 +277,11 @@ interface LoaderOverlayProps {
   runId: number;
   mode: 'initial' | 'switch';
   theme: ThemeMode;
+  accent: AccentTheme;
   onComplete: () => void;
 }
 
-function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
+function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlayProps) {
   const { width, height } = useWindowSize();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [progress, setProgress] = useState(0);
@@ -288,6 +298,8 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
 
   const themeRef = useRef(theme);
   themeRef.current = theme;
+  const accentRef = useRef(accent);
+  accentRef.current = accent;
   const projectedRef = useRef(projected);
   projectedRef.current = projected;
   const miniRef = useRef(mini);
@@ -335,10 +347,11 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
       const dark = themeMode === 'dark';
       const style = BACKDROP_STYLE[themeMode];
       const palette = BACKDROP_RGB[themeMode];
-      const orange = parseRgb(palette.orange);
+      const accentCanvas = ACCENT_THEMES[accentRef.current].canvas[themeMode];
+      const orange = parseRgb(accentCanvas.rgb);
       const neutral = parseRgb(palette.neutral);
       const bg = parseRgb(palette.bg);
-      const amber: Rgb = dark ? [251, 146, 60] : [217, 119, 6];
+      const amber: Rgb = accentCanvas.secondary;
 
       const { xs, ys } = projectedRef.current;
       const { scale: s0, left, right, top, bottom } = miniRef.current;

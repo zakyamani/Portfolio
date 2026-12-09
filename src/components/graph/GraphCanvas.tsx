@@ -3,8 +3,9 @@ import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject 
 import { forceCollide } from 'd3-force';
 import type { ClusterFilter, GraphData, GraphLink, GraphNode, ThemeMode } from '../../types/graph';
 import type { GraphFocus } from '../../hooks/useGraphInteraction';
+import { ACCENT_THEMES, type AccentTheme } from '../../data/accentThemes';
 import { canvasPalette, clusterMeta } from '../../data/profileMeta';
-import { loadOrangeLogo } from '../../utils/brandLogo';
+import { loadTintedLogo } from '../../utils/brandLogo';
 import { endpointId, linkKey, nodeRadius } from '../../utils/graphHelpers';
 
 export interface GraphCanvasHandle {
@@ -23,6 +24,7 @@ interface GraphCanvasProps {
   width: number;
   height: number;
   theme: ThemeMode;
+  accent: AccentTheme;
   degrees: Map<string, number>;
   focus: GraphFocus | null;
   selectedId: string | null;
@@ -62,6 +64,7 @@ export default function GraphCanvas({
   width,
   height,
   theme,
+  accent,
   degrees,
   focus,
   selectedId,
@@ -93,16 +96,18 @@ export default function GraphCanvas({
     [filter],
   );
 
-  // ── Load orange-tinted logo for the root node ─────────────────────────
+  const accentCanvas = ACCENT_THEMES[accent].canvas[theme];
+
+  // ── Load accent-tinted logo for the root node ─────────────────────────
   useEffect(() => {
     let active = true;
-    loadOrangeLogo().then(({ canvas }) => {
+    loadTintedLogo(accentCanvas.logoRgb).then(({ canvas }) => {
       if (active && canvas) logoRef.current = canvas;
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [accentCanvas.logoRgb]);
 
   // ── Physics configuration ────────────────────────────────────────────
   useEffect(() => {
@@ -259,7 +264,7 @@ export default function GraphCanvas({
       if (n.x === undefined || n.y === undefined) return;
       const { x, y } = n;
       const r = radiusOf(n);
-      const color = clusterMeta[n.cluster].color[theme];
+      const color = n.cluster === 'root' ? accentCanvas.hex : clusterMeta[n.cluster].color[theme];
       const inFocus = !focus || focus.nodes.has(n.id);
       const isOrigin = focus?.originId === n.id;
       const isSelected = selectedId === n.id;
@@ -388,7 +393,7 @@ export default function GraphCanvas({
 
       ctx.restore();
     },
-    [radiusOf, theme, focus, selectedId, pathNodes, pathIndex, palette, reducedMotion],
+    [radiusOf, theme, accentCanvas.hex, focus, selectedId, pathNodes, pathIndex, palette, reducedMotion],
   );
 
   const paintPointerArea = useCallback(
@@ -405,8 +410,9 @@ export default function GraphCanvas({
 
   const originColor = useMemo(() => {
     const origin = focus?.originId ? nodeById.get(focus.originId) : undefined;
-    return origin ? clusterMeta[origin.cluster].color[theme] : clusterMeta.root.color[theme];
-  }, [focus, nodeById, theme]);
+    if (!origin || origin.cluster === 'root') return accentCanvas.hex;
+    return clusterMeta[origin.cluster].color[theme];
+  }, [focus, nodeById, theme, accentCanvas.hex]);
 
   const linkColor = useCallback(
     (l: GraphLink) => {
@@ -416,9 +422,9 @@ export default function GraphCanvas({
         if (focus.mode === 'path') return theme === 'dark' ? 'rgba(226,232,240,0.9)' : 'rgba(15,23,42,0.85)';
         return withAlpha(originColor, focus.mode === 'hover' ? 0.85 : 0.6);
       }
-      return l.type === 'cross' ? palette.linkCross : palette.link;
+      return l.type === 'cross' ? `rgba(${accentCanvas.rgb}, ${theme === 'dark' ? 0.3 : 0.26})` : palette.link;
     },
-    [focus, palette, theme, originColor],
+    [focus, palette, theme, originColor, accentCanvas.rgb],
   );
 
   const linkWidth = useCallback(
@@ -485,7 +491,7 @@ export default function GraphCanvas({
         linkDirectionalParticles={particles}
         linkDirectionalParticleWidth={3.2}
         linkDirectionalParticleSpeed={0.007}
-        linkDirectionalParticleColor={() => clusterMeta.root.color[theme]}
+        linkDirectionalParticleColor={() => accentCanvas.hex}
         warmupTicks={reducedMotion ? 300 : 20}
         cooldownTicks={reducedMotion ? 0 : 250}
         d3AlphaDecay={0.025}

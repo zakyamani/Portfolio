@@ -32,7 +32,7 @@ function useReducedMotion(): boolean {
 }
 
 export default function App() {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, accent, setAccent } = useTheme();
   const { width, height } = useWindowSize();
   const isMobile = isMobileWidth(width);
   const reducedMotion = useReducedMotion();
@@ -189,6 +189,7 @@ export default function App() {
         runId={loader.runId}
         mode={loader.mode}
         theme={theme}
+        accent={accent}
         onComplete={handleLoaderComplete}
       />
 
@@ -197,6 +198,8 @@ export default function App() {
         onViewChange={(v) => switchView(v)}
         theme={theme}
         onToggleTheme={toggleTheme}
+        accent={accent}
+        onAccentChange={setAccent}
         onOpenSearch={() => setPaletteOpen(true)}
       />
 
@@ -208,6 +211,7 @@ export default function App() {
             width={width}
             height={height}
             theme={theme}
+            accent={accent}
             degrees={degrees}
             focus={focus}
             selectedId={selectedId}
@@ -253,6 +257,7 @@ export default function App() {
             pathActive={!!(path && path.length)}
             onClearPath={clearPath}
             theme={theme}
+            accent={accent}
           />
 
           <NodeDetailDrawer
@@ -271,8 +276,8 @@ export default function App() {
         <div className="h-full select-text">
           <ClassicResumeView
             theme={theme}
+            accent={accent}
             adj={adj}
-            degrees={degrees}
             onOpenInGraph={navigateToNode}
             onExploreGraph={() => switchView('graph')}
             onOpenPathFinder={(fromId) => openPathFinderFrom(fromId)}

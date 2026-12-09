@@ -7,23 +7,22 @@ import {
   Mail,
   MapPin,
   Network,
-  Pin,
   Printer,
   Route,
-  X,
 } from 'lucide-react';
+import type { AccentTheme } from '../../data/accentThemes';
 import { graphNodes } from '../../data/graphNodes';
 import { profile } from '../../data/profileMeta';
-import type { ClusterType, GraphNode, ThemeMode } from '../../types/graph';
-import { groupByCluster, indexNodes, type AdjacencyList } from '../../utils/graphHelpers';
+import type { ClusterType, ThemeMode } from '../../types/graph';
+import { groupByCluster, type AdjacencyList } from '../../utils/graphHelpers';
 import { LinkedInIcon } from '../ui/BrandIcons';
 import { cvHref } from '../hud/TopNavbar';
 import InteractiveGraphBackdrop from './InteractiveGraphBackdrop';
 
 interface ClassicResumeViewProps {
   theme: ThemeMode;
+  accent: AccentTheme;
   adj: AdjacencyList;
-  degrees: Map<string, number>;
   /** Switch to the 2D graph view and focus a specific node. */
   onOpenInGraph: (id: string) => void;
   /** Switch to the 2D graph view (full overview). */
@@ -50,21 +49,19 @@ async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 /** Vertex indicator mounted on the left topological spine of CV sections. */
-function SpineVertex({ active, connected }: { active: boolean; connected: boolean }) {
+function SpineVertex({ active }: { active: boolean }) {
   return (
     <span
       aria-hidden="true"
       className={`no-print absolute -left-[25px] top-[7px] flex h-3.5 w-3.5 items-center justify-center rounded-full border transition-all ${
         active
-          ? 'scale-110 border-brand-500 bg-brand-500 shadow-[0_0_0_3px_rgba(249,115,22,0.2)]'
-          : connected
-            ? 'border-brand-500 bg-[#e4e6eb] dark:bg-[#090a0e]'
-            : 'border-zinc-400/80 bg-[#e4e6eb] dark:border-zinc-700 dark:bg-[#090a0e]'
+          ? 'scale-110 border-brand-500 bg-brand-500 shadow-[0_0_0_3px_rgb(var(--brand-500)/0.22)]'
+          : 'border-zinc-400/80 bg-[#e4e6eb] dark:border-zinc-700 dark:bg-[#090a0e]'
       }`}
     >
       <span
         className={`h-1.5 w-1.5 rounded-full transition-colors ${
-          active ? 'bg-white' : connected ? 'bg-brand-500' : 'bg-zinc-400 dark:bg-zinc-600'
+          active ? 'bg-white' : 'bg-zinc-400 dark:bg-zinc-600'
         }`}
       />
     </span>
@@ -76,132 +73,47 @@ function SubgraphHeader({
   id,
   index,
   title,
-  vertexCount,
 }: {
   id: string;
   index: string;
   title: string;
-  vertexCount: number;
 }) {
   return (
-    <div className="mb-6 flex items-center justify-between gap-4 border-b border-zinc-300/65 pb-3 dark:border-white/[0.07]">
-      <div className="flex items-center gap-2.5">
-        <span className="inline-flex h-5 items-center rounded border border-brand-500/30 bg-brand-500/10 px-1.5 font-mono text-[11px] font-semibold text-brand-700 dark:text-brand-400">
-          {index}
-        </span>
-        <h2 id={id} className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-900 dark:text-zinc-100">
-          {title}
-        </h2>
-      </div>
-      <span className="no-print font-mono text-[11px] text-zinc-500 dark:text-zinc-500">
-        subgraph · {vertexCount} {vertexCount === 1 ? 'vertex' : 'vertices'}
+    <div className="mb-6 flex items-center gap-2.5 border-b border-zinc-300/65 pb-3 dark:border-white/[0.07]">
+      <span className="inline-flex h-5 items-center rounded border border-brand-500/30 bg-brand-500/10 px-1.5 font-mono text-[11px] font-semibold text-brand-700 dark:text-brand-400">
+        {index}
       </span>
-    </div>
-  );
-}
-
-/** Clickable cross-category edge tokens computed directly from the graph adjacency list. */
-function CrossEdgeRow({
-  nodeId,
-  neighbors,
-  activeId,
-  onFocusLocal,
-  onHover,
-  onOpenInGraph,
-}: {
-  nodeId: string;
-  neighbors: GraphNode[];
-  activeId: string | null;
-  onFocusLocal: (id: string) => void;
-  onHover: (id: string | null) => void;
-  onOpenInGraph: (id: string) => void;
-}) {
-  return (
-    <div className="no-print mt-2.5 flex flex-wrap items-center gap-1.5">
-      {neighbors.map((nb) => {
-        const highlighted = activeId === nb.id;
-        return (
-          <button
-            key={nb.id}
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onFocusLocal(nb.id);
-            }}
-            onMouseEnter={() => onHover(nb.id)}
-            onMouseLeave={() => onHover(nodeId)}
-            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[11px] transition-colors ${
-              highlighted
-                ? 'border-brand-500/60 bg-brand-500/15 text-brand-700 dark:text-brand-300'
-                : 'border-zinc-300/80 bg-[#eceef2]/70 text-zinc-700 hover:border-brand-500/45 hover:text-brand-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:border-brand-500/40 dark:hover:text-brand-300'
-            }`}
-            title={`Jump to connected node: ${nb.label}`}
-          >
-            <span className="text-brand-600 dark:text-brand-500" aria-hidden="true">
-              ⊶
-            </span>
-            {nb.shortLabel ?? nb.label}
-          </button>
-        );
-      })}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onOpenInGraph(nodeId);
-        }}
-        className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-mono text-[11px] text-zinc-500 transition-colors hover:bg-brand-500/10 hover:text-brand-700 dark:text-zinc-500 dark:hover:text-brand-400"
-        title={`Inspect ${nodeId} in interactive 2D graph`}
-      >
-        graph
-        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-      </button>
+      <h2 id={id} className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-900 dark:text-zinc-100">
+        {title}
+      </h2>
     </div>
   );
 }
 
 /**
- * Full-width, frameless Graph-Themed Modern Classic CV.
+ * Full-width, frameless, clean Graph-Themed Modern Classic CV.
  * Sits directly on top of the interactive animated knowledge-graph canvas backdrop.
  */
 export default function ClassicResumeView({
   theme,
+  accent,
   adj,
-  degrees,
   onOpenInGraph,
   onExploreGraph,
   onOpenPathFinder,
 }: ClassicResumeViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const activeId = hoveredId ?? pinnedId;
-  const nodeById = useMemo(() => indexNodes(graphNodes), []);
   const groups = useMemo(() => groupByCluster(graphNodes), []);
 
   const activeNeighbors = useMemo(() => {
-    if (!activeId) return null;
-    const set = new Set<string>([activeId]);
-    adj.get(activeId)?.forEach((_, nb) => set.add(nb));
+    if (!hoveredId) return null;
+    const set = new Set<string>([hoveredId]);
+    adj.get(hoveredId)?.forEach((_, nb) => set.add(nb));
     return set;
-  }, [activeId, adj]);
-
-  const crossNeighborsOf = useCallback(
-    (id: string): GraphNode[] => {
-      const entries = adj.get(id);
-      if (!entries) return [];
-      const list: GraphNode[] = [];
-      entries.forEach((linkType, nbId) => {
-        if (linkType !== 'cross') return;
-        const nb = nodeById.get(nbId);
-        if (nb) list.push(nb);
-      });
-      return list;
-    },
-    [adj, nodeById],
-  );
+  }, [hoveredId, adj]);
 
   useEffect(() => {
     if (!copied) return;
@@ -209,20 +121,9 @@ export default function ClassicResumeView({
     return () => window.clearTimeout(t);
   }, [copied]);
 
-  /** Scrolls smoothly to a node inside the Classic CV and pins its adjacency highlight. */
-  const focusLocalNode = useCallback((id: string) => {
-    setPinnedId((prev) => (prev === id ? null : id));
-    const domTargetId =
-      id === 'gpa'
-        ? 'cv-node-itb'
-        : id === 'zaky-amani' || id === 'contact' || id === 'email' || id === 'linkedin'
-          ? 'cv-hero'
-          : ['education', 'experience', 'honors', 'skills'].includes(id)
-            ? `sec-${id}`
-            : `cv-node-${id}`;
-
-    const el = document.getElementById(domTargetId);
-    el?.scrollIntoView({ behavior: 'smooth', block: domTargetId.startsWith('sec-') ? 'start' : 'center' });
+  const scrollToNode = useCallback((id: string) => {
+    const el = document.getElementById(`cv-node-${id}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, []);
 
   const scrollToSection = (sectionId: string) => {
@@ -238,20 +139,6 @@ export default function ClassicResumeView({
   const techStack = skills.filter((n) => n.subtitle === 'Programming Language' || n.subtitle === 'Tools');
   const spokenLanguages = skills.filter((n) => n.id === 'english');
 
-  const inspectedId = activeId ?? 'competitive-programming';
-  const inspectedNode = nodeById.get(inspectedId) ?? graphNodes[0];
-  const inspectedDegree = degrees.get(inspectedNode.id) ?? 0;
-  const inspectedNeighbors = useMemo(() => {
-    const entries = [...(adj.get(inspectedNode.id)?.entries() ?? [])];
-    return entries
-      .map(([id, type]) => ({ node: nodeById.get(id)!, type }))
-      .filter((x) => Boolean(x.node))
-      .sort((a, b) => (a.type === b.type ? a.node.label.localeCompare(b.node.label) : a.type === 'cross' ? -1 : 1));
-  }, [adj, inspectedNode.id, nodeById]);
-
-  const isHighlighted = (id: string) => activeId === id;
-  const isConnected = (id: string) => Boolean(activeId && activeId !== id && activeNeighbors?.has(id));
-
   const METRICS = [
     { index: '01', label: 'CUMULATIVE GPA', value: '3.90', unit: '/ 4.00', sub: 'B.Sc. Informatics @ ITB', nodeId: 'itb' },
     { index: '02', label: 'ICPC REGIONAL', value: '#7', unit: 'National', sub: '30th · Asia Jakarta 2026', nodeId: 'icpc-2026' },
@@ -261,8 +148,13 @@ export default function ClassicResumeView({
 
   return (
     <div ref={scrollRef} className="cv-grid-surface scrollbar-thin relative h-full w-full overflow-y-auto">
-      {/* Living graph background: traveling orange node/edge signals + cursor-proximity edge bending */}
-      <InteractiveGraphBackdrop theme={theme} activeId={activeId} activeNeighbors={activeNeighbors} />
+      {/* Living graph background: traveling accent node/edge signals + cursor-proximity edge bending */}
+      <InteractiveGraphBackdrop
+        theme={theme}
+        accent={accent}
+        activeId={hoveredId}
+        activeNeighbors={activeNeighbors}
+      />
 
       <main className="relative z-10 w-full px-5 pb-16 pt-14 sm:px-8 lg:px-10 print:p-0">
         {/* ───────────────────────────── FULL-WIDTH FRAMELESS HERO ───────────────────────────── */}
@@ -277,8 +169,7 @@ export default function ClassicResumeView({
                 alt={profile.name}
                 onMouseEnter={() => setHoveredId('zaky-amani')}
                 onMouseLeave={() => setHoveredId(null)}
-                onClick={() => setPinnedId((p) => (p === 'zaky-amani' ? null : 'zaky-amani'))}
-                className="aspect-square w-1/2 cursor-pointer rounded-2xl border border-zinc-300/80 object-cover object-[50%_26%] shadow-sm ring-2 ring-brand-500/35 ring-offset-4 ring-offset-[#e4e6eb] transition-transform duration-200 hover:scale-[1.01] dark:border-white/10 dark:ring-brand-500/40 dark:ring-offset-[#090a0e] print:h-24 print:w-24 print:ring-0"
+                className="aspect-square w-1/2 rounded-2xl border border-zinc-300/80 object-cover object-[50%_26%] shadow-sm ring-2 ring-brand-500/35 ring-offset-4 ring-offset-[#e4e6eb] transition-transform duration-200 hover:scale-[1.01] dark:border-white/10 dark:ring-brand-500/40 dark:ring-offset-[#090a0e] print:h-24 print:w-24 print:ring-0"
               />
             </div>
 
@@ -374,21 +265,18 @@ export default function ClassicResumeView({
           className="no-print grid grid-cols-2 gap-4 border-b border-zinc-300/60 py-6 sm:grid-cols-4 sm:gap-6 dark:border-white/[0.06]"
         >
           {METRICS.map((m) => {
-            const active = isHighlighted(m.nodeId);
-            const connected = isConnected(m.nodeId);
+            const active = hoveredId === m.nodeId;
             return (
               <button
                 key={m.index}
                 type="button"
                 onMouseEnter={() => setHoveredId(m.nodeId)}
                 onMouseLeave={() => setHoveredId(null)}
-                onClick={() => focusLocalNode(m.nodeId)}
+                onClick={() => scrollToNode(m.nodeId)}
                 className={`group rounded-lg px-3 py-2.5 text-left transition-colors ${
                   active
                     ? 'bg-brand-500/[0.09]'
-                    : connected
-                      ? 'bg-brand-500/[0.045]'
-                      : 'hover:bg-zinc-900/[0.035] dark:hover:bg-white/[0.025]'
+                    : 'hover:bg-zinc-900/[0.035] dark:hover:bg-white/[0.025]'
                 }`}
               >
                 <div className="flex items-center justify-between font-mono text-[10px] tracking-wider text-zinc-500 dark:text-zinc-500">
@@ -397,9 +285,7 @@ export default function ClassicResumeView({
                   </span>
                   <span
                     className={`h-1.5 w-1.5 rounded-full transition-colors ${
-                      active || connected
-                        ? 'bg-brand-500'
-                        : 'bg-zinc-400/80 group-hover:bg-brand-500 dark:bg-zinc-700'
+                      active ? 'bg-brand-500' : 'bg-zinc-400/80 group-hover:bg-brand-500 dark:bg-zinc-700'
                     }`}
                   />
                 </div>
@@ -416,21 +302,20 @@ export default function ClassicResumeView({
         </section>
 
         {/* ───────────────────────────── FRAMELESS FULL-WIDTH BODY ───────────────────────────── */}
-        <div className="grid pt-8 lg:grid-cols-[240px_1fr] lg:gap-12 xl:grid-cols-[260px_1fr] xl:gap-16 print:block print:pt-4">
-          {/* Left Sticky Subgraph Index & Live Adjacency Inspector (Frameless) */}
+        <div className="grid pt-8 lg:grid-cols-[220px_1fr] lg:gap-12 xl:grid-cols-[240px_1fr] xl:gap-16 print:block print:pt-4">
+          {/* Left Sticky Section Navigation (Clean & Minimal) */}
           <aside className="no-print hidden lg:block">
-            <div className="sticky top-20 space-y-8">
-              {/* Subgraph Jump Navigation */}
+            <div className="sticky top-20 space-y-6">
               <nav aria-label="Resume sections">
                 <p className="mb-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-500">
-                  Subgraph Index
+                  Sections
                 </p>
                 <ul className="relative space-y-1.5 before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-px before:bg-zinc-300/90 dark:before:bg-white/10">
                   {[
-                    { id: 'sec-education', code: '01', label: 'Education', count: education.length },
-                    { id: 'sec-experience', code: '02', label: 'Experience', count: experience.length },
-                    { id: 'sec-honors', code: '03', label: 'Honors & Awards', count: honors.length },
-                    { id: 'sec-skills', code: '04', label: 'Skills & Domains', count: skills.length },
+                    { id: 'sec-education', label: 'Education', count: education.length },
+                    { id: 'sec-experience', label: 'Experience', count: experience.length },
+                    { id: 'sec-honors', label: 'Honors & Awards', count: honors.length },
+                    { id: 'sec-skills', label: 'Skills & Domains', count: skills.length },
                   ].map((s) => (
                     <li key={s.id} className="relative pl-5">
                       <span className="absolute left-[4px] top-2.5 h-[7px] w-[7px] rounded-full border border-zinc-400 bg-[#e4e6eb] dark:border-zinc-600 dark:bg-[#090a0e]" />
@@ -447,91 +332,14 @@ export default function ClassicResumeView({
                 </ul>
               </nav>
 
-              {/* Live Adjacency Inspector */}
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-500">
-                    Node Inspector
-                  </span>
-                  {pinnedId && (
-                    <button
-                      type="button"
-                      onClick={() => setPinnedId(null)}
-                      className="inline-flex items-center gap-1 rounded bg-brand-500/15 px-1.5 py-0.5 font-mono text-[10px] text-brand-700 dark:text-brand-400"
-                      title="Clear pinned selection"
-                    >
-                      {inspectedNode.id === pinnedId ? (
-                        <>
-                          <Pin className="h-2.5 w-2.5" />
-                          pinned
-                        </>
-                      ) : (
-                        <>
-                          <X className="h-2.5 w-2.5" />
-                          unpin
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-
-                <div className="rounded-xl border border-zinc-300/75 bg-[#eceef2]/60 p-3.5 backdrop-blur-[2px] dark:border-white/[0.07] dark:bg-[#0d1017]/60">
-                  <div className="flex flex-wrap items-center justify-between gap-1.5 font-mono text-[10px] text-brand-700 dark:text-brand-400">
-                    <span className="break-words leading-snug">v:{inspectedNode.id}</span>
-                    <span className="shrink-0 rounded border border-brand-500/30 bg-brand-500/10 px-1.5 py-0.5 leading-none">
-                      deg({inspectedDegree})
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                    {inspectedNode.label}
-                  </p>
-                  {inspectedNode.subtitle && (
-                    <p className="mt-0.5 text-[11px] text-zinc-600 dark:text-zinc-400">{inspectedNode.subtitle}</p>
-                  )}
-
-                  <div className="mt-3 border-t border-zinc-300/70 pt-2.5 dark:border-white/[0.07]">
-                    <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-500">
-                      Adjacent Edges ({inspectedNeighbors.length})
-                    </p>
-                    <ul className="max-h-44 space-y-1 overflow-y-auto pr-1 scrollbar-thin">
-                      {inspectedNeighbors.map(({ node: nb, type }) => (
-                        <li key={nb.id}>
-                          <button
-                            type="button"
-                            onClick={() => focusLocalNode(nb.id)}
-                            className="flex w-full items-center justify-between gap-1.5 rounded px-1 py-0.5 text-left font-mono text-[11px] text-zinc-700 transition-colors hover:bg-brand-500/10 hover:text-brand-700 dark:text-zinc-400 dark:hover:text-brand-300"
-                          >
-                            <span className="truncate">
-                              <span className={type === 'cross' ? 'text-brand-600 dark:text-brand-500' : 'text-zinc-500'}>
-                                {type === 'cross' ? '⊶ ' : '─ '}
-                              </span>
-                              {nb.shortLabel ?? nb.label}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onOpenInGraph(inspectedNode.id)}
-                    className="mt-3 flex h-7 w-full items-center justify-center gap-1 rounded-lg border border-zinc-300/85 bg-[#f1f3f6]/80 font-mono text-[11px] font-medium text-zinc-800 transition-colors hover:border-brand-500/50 hover:text-brand-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:text-brand-400"
-                  >
-                    Focus in 2D Graph
-                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                  </button>
-                </div>
-
-                <a
-                  href={cvHref}
-                  download={profile.cvFileName}
-                  className="mt-3 flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-300/75 bg-[#eceef2]/50 text-xs font-medium text-zinc-700 transition-colors hover:border-brand-500/45 hover:text-brand-700 dark:border-white/[0.07] dark:bg-white/[0.02] dark:text-zinc-400 dark:hover:text-brand-400"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  Download PDF Resume
-                </a>
-              </div>
+              <a
+                href={cvHref}
+                download={profile.cvFileName}
+                className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-300/75 bg-[#eceef2]/50 text-xs font-medium text-zinc-700 transition-colors hover:border-brand-500/45 hover:text-brand-700 dark:border-white/[0.07] dark:bg-white/[0.02] dark:text-zinc-400 dark:hover:text-brand-400"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Download PDF Resume
+              </a>
             </div>
           </aside>
 
@@ -539,40 +347,48 @@ export default function ClassicResumeView({
           <div className="min-w-0 space-y-12 print:space-y-6">
             {/* ── 01. EDUCATION ── */}
             <section aria-labelledby="sec-education">
-              <SubgraphHeader id="sec-education" index="01" title="Education" vertexCount={education.length} />
+              <SubgraphHeader id="sec-education" index="01" title="Education" />
 
               <div className="relative ml-2 space-y-6 border-l border-zinc-300/80 pl-6 dark:border-white/10 print:ml-0 print:space-y-3 print:border-0 print:pl-0">
                 {education.map((node) => {
-                  const active = isHighlighted(node.id);
-                  const connected = isConnected(node.id);
-                  const cross = crossNeighborsOf(node.id).filter((n) => n.id !== 'gpa');
+                  const active = hoveredId === node.id;
                   return (
                     <article
                       key={node.id}
                       id={`cv-node-${node.id}`}
                       onMouseEnter={() => setHoveredId(node.id)}
                       onMouseLeave={() => setHoveredId(null)}
-                      onClick={() => setPinnedId((p) => (p === node.id ? null : node.id))}
-                      className={`relative -mx-3 cursor-pointer rounded-lg px-3 py-2 transition-colors print:mx-0 print:p-0 ${
-                        active
-                          ? 'bg-brand-500/[0.08]'
-                          : connected
-                            ? 'bg-brand-500/[0.04]'
-                            : 'hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.02]'
+                      className={`group relative -mx-3 rounded-lg px-3 py-2 transition-colors print:mx-0 print:p-0 ${
+                        active ? 'bg-brand-500/[0.06]' : 'hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.02]'
                       }`}
                     >
-                      <SpineVertex active={active} connected={connected} />
+                      <SpineVertex active={active} />
 
                       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                        <div>
-                          <h3 className="text-[15px] font-semibold text-zinc-950 dark:text-zinc-100">
-                            {node.label}
-                          </h3>
-                          <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{node.subtitle}</p>
+                        <div className="flex items-baseline gap-2">
+                          <div>
+                            <h3 className="text-[15px] font-semibold text-zinc-950 dark:text-zinc-100">
+                              {node.label}
+                            </h3>
+                            <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{node.subtitle}</p>
+                          </div>
                         </div>
-                        <div className="shrink-0 font-mono text-xs text-zinc-600 sm:text-right dark:text-zinc-400">
-                          {node.period && <p>{node.period}</p>}
-                          {node.location && <p className="text-[11px] text-zinc-500 dark:text-zinc-500">{node.location}</p>}
+                        <div className="flex shrink-0 items-start gap-2 sm:text-right">
+                          <div className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                            {node.period && <p>{node.period}</p>}
+                            {node.location && (
+                              <p className="text-[11px] text-zinc-500 dark:text-zinc-500">{node.location}</p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onOpenInGraph(node.id)}
+                            className="no-print mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded text-zinc-400 opacity-0 transition-all hover:bg-brand-500/10 hover:text-brand-600 focus:opacity-100 group-hover:opacity-100 dark:hover:text-brand-400"
+                            aria-label={`Open ${node.label} in 2D graph`}
+                            title="Open in 2D graph"
+                          >
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       </div>
 
@@ -588,15 +404,6 @@ export default function ClassicResumeView({
                           ))}
                         </ul>
                       )}
-
-                      <CrossEdgeRow
-                        nodeId={node.id}
-                        neighbors={cross}
-                        activeId={activeId}
-                        onFocusLocal={focusLocalNode}
-                        onHover={setHoveredId}
-                        onOpenInGraph={onOpenInGraph}
-                      />
                     </article>
                   );
                 })}
@@ -605,13 +412,11 @@ export default function ClassicResumeView({
 
             {/* ── 02. EXPERIENCE ── */}
             <section aria-labelledby="sec-experience">
-              <SubgraphHeader id="sec-experience" index="02" title="Experience" vertexCount={experience.length} />
+              <SubgraphHeader id="sec-experience" index="02" title="Experience" />
 
               <div className="relative ml-2 space-y-6 border-l border-zinc-300/80 pl-6 dark:border-white/10 print:ml-0 print:space-y-3 print:border-0 print:pl-0">
                 {experience.map((node) => {
-                  const active = isHighlighted(node.id);
-                  const connected = isConnected(node.id);
-                  const cross = crossNeighborsOf(node.id);
+                  const active = hoveredId === node.id;
                   const orgTitle = node.organization ?? node.label;
 
                   return (
@@ -620,16 +425,11 @@ export default function ClassicResumeView({
                       id={`cv-node-${node.id}`}
                       onMouseEnter={() => setHoveredId(node.id)}
                       onMouseLeave={() => setHoveredId(null)}
-                      onClick={() => setPinnedId((p) => (p === node.id ? null : node.id))}
-                      className={`relative -mx-3 cursor-pointer rounded-lg px-3 py-2 transition-colors print:mx-0 print:p-0 ${
-                        active
-                          ? 'bg-brand-500/[0.08]'
-                          : connected
-                            ? 'bg-brand-500/[0.04]'
-                            : 'hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.02]'
+                      className={`group relative -mx-3 rounded-lg px-3 py-2 transition-colors print:mx-0 print:p-0 ${
+                        active ? 'bg-brand-500/[0.06]' : 'hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.02]'
                       }`}
                     >
-                      <SpineVertex active={active} connected={connected} />
+                      <SpineVertex active={active} />
 
                       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
@@ -638,9 +438,22 @@ export default function ClassicResumeView({
                           </h3>
                           <span className="font-mono text-xs text-brand-700 dark:text-brand-400">@ {orgTitle}</span>
                         </div>
-                        <div className="shrink-0 font-mono text-xs text-zinc-600 sm:text-right dark:text-zinc-400">
-                          {node.period && <p>{node.period}</p>}
-                          {node.location && <p className="text-[11px] text-zinc-500 dark:text-zinc-500">{node.location}</p>}
+                        <div className="flex shrink-0 items-start gap-2 sm:text-right">
+                          <div className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                            {node.period && <p>{node.period}</p>}
+                            {node.location && (
+                              <p className="text-[11px] text-zinc-500 dark:text-zinc-500">{node.location}</p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onOpenInGraph(node.id)}
+                            className="no-print mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded text-zinc-400 opacity-0 transition-all hover:bg-brand-500/10 hover:text-brand-600 focus:opacity-100 group-hover:opacity-100 dark:hover:text-brand-400"
+                            aria-label={`Open ${node.label} in 2D graph`}
+                            title="Open in 2D graph"
+                          >
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       </div>
 
@@ -656,15 +469,6 @@ export default function ClassicResumeView({
                           ))}
                         </ul>
                       )}
-
-                      <CrossEdgeRow
-                        nodeId={node.id}
-                        neighbors={cross}
-                        activeId={activeId}
-                        onFocusLocal={focusLocalNode}
-                        onHover={setHoveredId}
-                        onOpenInGraph={onOpenInGraph}
-                      />
                     </article>
                   );
                 })}
@@ -673,13 +477,11 @@ export default function ClassicResumeView({
 
             {/* ── 03. HONORS & AWARDS ── */}
             <section aria-labelledby="sec-honors">
-              <SubgraphHeader id="sec-honors" index="03" title="Honors & Awards" vertexCount={honors.length} />
+              <SubgraphHeader id="sec-honors" index="03" title="Honors & Awards" />
 
-              <ul className="relative ml-2 space-y-2 border-l border-zinc-300/80 pl-6 dark:border-white/10 print:ml-0 print:space-y-1.5 print:border-0 print:pl-0">
+              <ul className="relative ml-2 space-y-1.5 border-l border-zinc-300/80 pl-6 dark:border-white/10 print:ml-0 print:space-y-1.5 print:border-0 print:pl-0">
                 {honors.map((node) => {
-                  const active = isHighlighted(node.id);
-                  const connected = isConnected(node.id);
-                  const cross = crossNeighborsOf(node.id);
+                  const active = hoveredId === node.id;
                   const topTier = ['icpc-2026', 'bakti-bca', 'osn-math', 'kmnr-19'].includes(node.id);
 
                   return (
@@ -688,16 +490,11 @@ export default function ClassicResumeView({
                       id={`cv-node-${node.id}`}
                       onMouseEnter={() => setHoveredId(node.id)}
                       onMouseLeave={() => setHoveredId(null)}
-                      onClick={() => setPinnedId((p) => (p === node.id ? null : node.id))}
-                      className={`relative -mx-3 cursor-pointer rounded-lg px-3 py-2.5 transition-colors print:mx-0 print:p-0 ${
-                        active
-                          ? 'bg-brand-500/[0.08]'
-                          : connected
-                            ? 'bg-brand-500/[0.04]'
-                            : 'hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.02]'
+                      className={`group relative -mx-3 rounded-lg px-3 py-2 transition-colors print:mx-0 print:p-0 ${
+                        active ? 'bg-brand-500/[0.06]' : 'hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.02]'
                       }`}
                     >
-                      <SpineVertex active={active} connected={connected} />
+                      <SpineVertex active={active} />
 
                       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                         <div className="flex min-w-0 items-baseline gap-3">
@@ -724,11 +521,8 @@ export default function ClassicResumeView({
                           )}
                           <button
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onOpenInGraph(node.id);
-                            }}
-                            className="inline-flex h-6 w-6 items-center justify-center rounded text-zinc-500 transition-colors hover:bg-brand-500/10 hover:text-brand-700 dark:text-zinc-400 dark:hover:text-brand-400"
+                            onClick={() => onOpenInGraph(node.id)}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded text-zinc-400 opacity-0 transition-all hover:bg-brand-500/10 hover:text-brand-700 focus:opacity-100 group-hover:opacity-100 dark:hover:text-brand-400"
                             aria-label={`Open ${node.label} in 2D graph`}
                             title="Open in 2D graph"
                           >
@@ -736,44 +530,20 @@ export default function ClassicResumeView({
                           </button>
                         </div>
                       </div>
-
-                      {cross.length > 0 && (
-                        <div className="no-print mt-1.5 flex flex-wrap items-center gap-1.5 pl-[3.25rem]">
-                          {cross.map((nb) => (
-                            <button
-                              key={nb.id}
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                focusLocalNode(nb.id);
-                              }}
-                              onMouseEnter={() => setHoveredId(nb.id)}
-                              onMouseLeave={() => setHoveredId(node.id)}
-                              className="inline-flex items-center gap-1 font-mono text-[10.5px] text-zinc-600 transition-colors hover:text-brand-700 dark:text-zinc-400 dark:hover:text-brand-300"
-                            >
-                              <span className="text-brand-600 dark:text-brand-500">⊶</span>
-                              {nb.shortLabel ?? nb.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
                     </li>
                   );
                 })}
               </ul>
             </section>
 
-            {/* ── 04. SKILLS & DOMAINS (HUB MATRIX) ── */}
+            {/* ── 04. SKILLS & DOMAINS ── */}
             <section aria-labelledby="sec-skills">
-              <SubgraphHeader id="sec-skills" index="04" title="Skills & Domains" vertexCount={skills.length} />
+              <SubgraphHeader id="sec-skills" index="04" title="Skills & Domains" />
 
-              {/* Core Hub Domains */}
+              {/* Core Domains */}
               <div className="grid gap-4 md:grid-cols-2 print:block print:space-y-2">
                 {coreDomains.map((domain) => {
-                  const deg = degrees.get(domain.id) ?? 1;
-                  const cross = crossNeighborsOf(domain.id);
-                  const active = isHighlighted(domain.id);
-                  const connected = isConnected(domain.id);
+                  const active = hoveredId === domain.id;
 
                   return (
                     <div
@@ -781,41 +551,18 @@ export default function ClassicResumeView({
                       id={`cv-node-${domain.id}`}
                       onMouseEnter={() => setHoveredId(domain.id)}
                       onMouseLeave={() => setHoveredId(null)}
-                      onClick={() => setPinnedId((p) => (p === domain.id ? null : domain.id))}
-                      className={`cursor-pointer rounded-xl border p-4 transition-colors print:border-0 print:p-0 ${
+                      className={`rounded-xl border p-4 transition-colors print:border-0 print:p-0 ${
                         active
-                          ? 'border-brand-500/60 bg-brand-500/[0.08]'
-                          : connected
-                            ? 'border-brand-500/40 bg-brand-500/[0.04]'
-                            : 'border-zinc-300/80 bg-[#eceef2]/55 hover:border-zinc-400/80 dark:border-white/[0.08] dark:bg-white/[0.02] dark:hover:border-white/15'
+                          ? 'border-brand-500/50 bg-brand-500/[0.06]'
+                          : 'border-zinc-300/80 bg-[#eceef2]/55 hover:border-zinc-400/80 dark:border-white/[0.08] dark:bg-white/[0.02] dark:hover:border-white/15'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-100">{domain.label}</h3>
-                        <span className="no-print rounded border border-brand-500/30 bg-brand-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-brand-700 dark:text-brand-400">
-                          hub · deg({deg})
-                        </span>
-                      </div>
+                      <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-100">{domain.label}</h3>
                       {domain.description?.[0] && (
                         <p className="mt-1.5 text-xs leading-relaxed text-zinc-700 dark:text-zinc-400">
                           {domain.description[0]}
                         </p>
                       )}
-                      <div className="no-print mt-3 flex flex-wrap gap-1">
-                        {cross.map((nb) => (
-                          <button
-                            key={nb.id}
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              focusLocalNode(nb.id);
-                            }}
-                            className="rounded border border-zinc-300/80 bg-[#f1f3f6]/80 px-1.5 py-0.5 font-mono text-[10.5px] text-zinc-700 transition-colors hover:border-brand-500/45 hover:text-brand-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-400 dark:hover:text-brand-300"
-                          >
-                            ⊶ {nb.shortLabel ?? nb.label}
-                          </button>
-                        ))}
-                      </div>
                     </div>
                   );
                 })}
@@ -829,9 +576,7 @@ export default function ClassicResumeView({
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {techStack.map((tech) => {
-                      const deg = degrees.get(tech.id) ?? 1;
-                      const active = isHighlighted(tech.id);
-                      const connected = isConnected(tech.id);
+                      const active = hoveredId === tech.id;
                       return (
                         <button
                           key={tech.id}
@@ -839,22 +584,19 @@ export default function ClassicResumeView({
                           type="button"
                           onMouseEnter={() => setHoveredId(tech.id)}
                           onMouseLeave={() => setHoveredId(null)}
-                          onClick={() => setPinnedId((p) => (p === tech.id ? null : tech.id))}
+                          onClick={() => onOpenInGraph(tech.id)}
                           className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors ${
                             active
                               ? 'border-brand-500 bg-brand-500/15 font-semibold text-brand-700 dark:text-brand-300'
-                              : connected
-                                ? 'border-brand-500/45 bg-brand-500/[0.08] text-zinc-900 dark:text-zinc-100'
-                                : 'border-zinc-300/85 bg-[#eceef2]/75 text-zinc-800 hover:border-brand-500/45 dark:border-white/[0.09] dark:bg-white/[0.025] dark:text-zinc-200'
+                              : 'border-zinc-300/85 bg-[#eceef2]/75 text-zinc-800 hover:border-brand-500/45 dark:border-white/[0.09] dark:bg-white/[0.025] dark:text-zinc-200'
                           }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
-                              active || connected ? 'bg-brand-500' : 'bg-zinc-400 dark:bg-zinc-600'
+                              active ? 'bg-brand-500' : 'bg-zinc-400 dark:bg-zinc-600'
                             }`}
                           />
                           <span>{tech.label}</span>
-                          <span className="no-print text-[10px] text-zinc-500 dark:text-zinc-500">d={deg}</span>
                         </button>
                       );
                     })}
