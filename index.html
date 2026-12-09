@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Muhammad Zaky Amani — Interactive Knowledge Graph Portfolio</title>
+    <meta
+      name="description"
+      content="Interactive portfolio of Muhammad Zaky Amani — Informatics Engineering student at ITB (GPA 3.90), competitive programmer (ICPC Asia Jakarta 2026, INC 2026), problem setter, and mathematics tutor. Explore achievements as an interconnected knowledge graph."
+    />
+    <meta name="author" content="Muhammad Zaky Amani" />
+    <meta
+      name="keywords"
+      content="Muhammad Zaky Amani, Zaky Amani, ITB, Informatics Engineering, Competitive Programming, ICPC, INC, Problem Setter, Mathematics Tutor, Portfolio"
+    />
+    <meta name="theme-color" content="#070b14" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+
+    <!-- Open Graph / Twitter -->
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content="Muhammad Zaky Amani — Interactive Knowledge Graph" />
+    <meta
+      property="og:description"
+      content="Informatics Engineering Student @ ITB | Competitive Programmer & Math Enthusiast"
+    />
+    <meta property="profile:first_name" content="Muhammad Zaky" />
+    <meta property="profile:last_name" content="Amani" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Muhammad Zaky Amani — Interactive Knowledge Graph" />
+    <meta
+      name="twitter:description"
+      content="Informatics Engineering Student @ ITB | Competitive Programmer & Math Enthusiast"
+    />
+
+    <!-- Structured data for search engines -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Muhammad Zaky Amani",
+        "jobTitle": "Informatics Engineering Student",
+        "email": "mailto:mzakyrice@gmail.com",
+        "address": { "@type": "PostalAddress", "addressLocality": "Bandung", "addressCountry": "ID" },
+        "alumniOf": [
+          { "@type": "CollegeOrUniversity", "name": "Institut Teknologi Bandung" },
+          { "@type": "HighSchool", "name": "SMAS Insan Cendekia Al Kausar" }
+        ],
+        "sameAs": ["https://www.linkedin.com/in/zaky-amani"],
+        "knowsAbout": ["Competitive Programming", "Mathematics", "C++", "Python", "Discrete Mathematics", "Calculus"]
+      }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Apply saved theme before first paint to avoid a flash -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('theme');
+          if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+          document.documentElement.classList.toggle('dark', t === 'dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <main style="font-family: sans-serif; padding: 2rem; max-width: 720px; margin: auto">
+        <h1>Muhammad Zaky Amani</h1>
+        <p>Informatics Engineering Student @ ITB | Competitive Programmer &amp; Math Enthusiast</p>
+        <p>Email: mzakyrice@gmail.com — LinkedIn: linkedin.com/in/zaky-amani — Bandung, Indonesia</p>
+        <p>Please enable JavaScript to explore the interactive knowledge graph portfolio.</p>
+      </main>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

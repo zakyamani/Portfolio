@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-slate-50 font-sans text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500/80 ring-offset-0;
+  }
+
+  ::selection {
+    @apply bg-brand-500/30;
+  }
+}
+
+@layer components {
+  /* Frosted glass panel used by every HUD overlay */
+  .glass {
+    @apply border border-slate-200/80 bg-white/70 shadow-[0_8px_32px_rgba(15,23,42,0.08)] backdrop-blur-xl
+      dark:border-white/10 dark:bg-slate-900/55 dark:shadow-glass;
+  }
+
+  .glass-strong {
+    @apply border border-slate-200/80 bg-white/85 shadow-[0_12px_48px_rgba(15,23,42,0.12)] backdrop-blur-2xl
+      dark:border-white/10 dark:bg-slate-900/80 dark:shadow-[0_12px_48px_rgba(0,0,0,0.5)];
+  }
+
+  .hud-btn {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-slate-600
+      transition-colors hover:bg-slate-900/5 hover:text-slate-900 disabled:pointer-events-none disabled:opacity-40
+      dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white;
+  }
+
+  .hud-icon-btn {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition-colors
+      hover:bg-slate-900/5 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white;
+  }
+
+  .kbd {
+    @apply inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-md border border-slate-300/80 bg-white/60
+      px-1 font-mono text-[10px] font-medium text-slate-500 dark:border-white/15 dark:bg-white/5 dark:text-slate-400;
+  }
+
+  /* Canvas backdrop: subtle dot grid + radial glow */
+  .graph-surface {
+    background-color: #f8fafc;
+    background-image:
+      radial-gradient(circle at 50% 45%, rgba(0, 77, 255, 0.07), transparent 55%),
+      radial-gradient(rgba(15, 23, 42, 0.09) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      28px 28px;
+  }
+
+  .dark .graph-surface {
+    background-color: #070b14;
+    background-image:
+      radial-gradient(circle at 50% 45%, rgba(47, 102, 255, 0.14), transparent 55%),
+      radial-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px);
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.35);
+    border-radius: 9999px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff !important;
+    color: #0f172a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
