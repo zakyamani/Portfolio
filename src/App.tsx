@@ -106,6 +106,20 @@ export default function App() {
     [nodeById, filter, view, setSelectedId, switchView],
   );
 
+  const navigateToSection = useCallback(
+    (sectionId: string) => {
+      const scroll = () => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      if (view !== 'classic') {
+        switchView('classic', scroll);
+      } else {
+        scroll();
+      }
+    },
+    [view, switchView],
+  );
+
   const openPathFinderFrom = useCallback((fromId?: string) => {
     setPathFinderSource(fromId ?? null);
     setPathFinderOpen(true);
@@ -196,6 +210,7 @@ export default function App() {
       <TopNavbar
         view={view}
         onViewChange={(v) => switchView(v)}
+        onNavigateSection={navigateToSection}
         theme={theme}
         onToggleTheme={toggleTheme}
         accent={accent}
@@ -279,8 +294,6 @@ export default function App() {
             accent={accent}
             adj={adj}
             onOpenInGraph={navigateToNode}
-            onExploreGraph={() => switchView('graph')}
-            onOpenPathFinder={(fromId) => openPathFinderFrom(fromId)}
           />
         </div>
       )}
