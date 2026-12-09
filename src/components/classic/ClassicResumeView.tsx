@@ -270,9 +270,22 @@ export default function ClassicResumeView({
           id="cv-hero"
           className="border-b border-zinc-300/60 pb-8 pt-7 sm:pb-10 sm:pt-9 dark:border-white/[0.06] print:border-b print:pb-5 print:pt-0"
         >
-          <h1 className="text-3xl font-bold tracking-[-0.03em] text-zinc-950 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08] dark:text-zinc-50">
-            {profile.name}
-          </h1>
+          <div className="inline-block max-w-full">
+            <div className="mb-5">
+              <img
+                src={`${import.meta.env.BASE_URL}profile-picture.jpeg`}
+                alt={profile.name}
+                onMouseEnter={() => setHoveredId('zaky-amani')}
+                onMouseLeave={() => setHoveredId(null)}
+                onClick={() => setPinnedId((p) => (p === 'zaky-amani' ? null : 'zaky-amani'))}
+                className="aspect-square w-1/2 cursor-pointer rounded-2xl border border-zinc-300/80 object-cover object-[50%_26%] shadow-sm ring-2 ring-brand-500/35 ring-offset-4 ring-offset-[#e4e6eb] transition-transform duration-200 hover:scale-[1.01] dark:border-white/10 dark:ring-brand-500/40 dark:ring-offset-[#090a0e] print:h-24 print:w-24 print:ring-0"
+              />
+            </div>
+
+            <h1 className="text-3xl font-bold tracking-[-0.03em] text-zinc-950 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.08] dark:text-zinc-50">
+              {profile.name}
+            </h1>
+          </div>
 
           <p className="mt-2.5 text-sm font-medium text-zinc-700 sm:text-base dark:text-zinc-300">
             Informatics Engineering @ Institut Teknologi Bandung
