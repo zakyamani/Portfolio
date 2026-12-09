@@ -4,6 +4,7 @@ import { forceCollide } from 'd3-force';
 import type { ClusterFilter, GraphData, GraphLink, GraphNode, ThemeMode } from '../../types/graph';
 import type { GraphFocus } from '../../hooks/useGraphInteraction';
 import { canvasPalette, clusterMeta } from '../../data/profileMeta';
+import { loadOrangeLogo } from '../../utils/brandLogo';
 import { endpointId, linkKey, nodeRadius } from '../../utils/graphHelpers';
 
 export interface GraphCanvasHandle {
@@ -75,7 +76,7 @@ export default function GraphCanvas({
   ref,
 }: GraphCanvasProps) {
   const fgRef = useRef<FGMethods | undefined>(undefined);
-  const logoRef = useRef<HTMLImageElement | null>(null);
+  const logoRef = useRef<CanvasImageSource | null>(null);
   const userMovedCamera = useRef(false);
   const initialFitDone = useRef(false);
 
@@ -92,12 +93,14 @@ export default function GraphCanvas({
     [filter],
   );
 
-  // ── Load logo for the root node ───────────────────────────────────────
+  // ── Load orange-tinted logo for the root node ─────────────────────────
   useEffect(() => {
-    const img = new Image();
-    img.src = `${import.meta.env.BASE_URL}logo.jpeg`;
-    img.onload = () => {
-      logoRef.current = img;
+    let active = true;
+    loadOrangeLogo().then(({ canvas }) => {
+      if (active && canvas) logoRef.current = canvas;
+    });
+    return () => {
+      active = false;
     };
   }, []);
 
@@ -282,19 +285,19 @@ export default function GraphCanvas({
       if (n.kind === 'root') {
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = dark ? '#12141c' : '#ffffff';
         ctx.fill();
         const logo = logoRef.current;
         if (logo) {
           ctx.save();
           ctx.beginPath();
-          ctx.arc(x, y, r * 0.92, 0, Math.PI * 2);
+          ctx.arc(x, y, r * 0.9, 0, Math.PI * 2);
           ctx.clip();
-          const s = r * 1.6;
+          const s = r * 1.48;
           ctx.drawImage(logo, x - s / 2, y - s / 2, s, s);
           ctx.restore();
         }
-        ctx.lineWidth = Math.max(1.8, 2.4 / scale);
+        ctx.lineWidth = Math.max(1.8, 2.2 / scale);
         ctx.strokeStyle = color;
         ctx.stroke();
       } else {

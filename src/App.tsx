@@ -36,7 +36,7 @@ export default function App() {
   const isMobile = isMobileWidth(width);
   const reducedMotion = useReducedMotion();
 
-  const [view, setView] = useState<ViewMode>('graph');
+  const [view, setView] = useState<ViewMode>('classic');
   const [filter, setFilter] = useState<ClusterFilter>('all');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pathFinderOpen, setPathFinderOpen] = useState(false);
@@ -233,7 +233,14 @@ export default function App() {
         </>
       ) : (
         <div className="h-full select-text">
-          <ClassicResumeView theme={theme} onOpenInGraph={navigateToNode} />
+          <ClassicResumeView
+            theme={theme}
+            adj={adj}
+            degrees={degrees}
+            onOpenInGraph={navigateToNode}
+            onExploreGraph={() => setView('graph')}
+            onOpenPathFinder={(fromId) => openPathFinderFrom(fromId)}
+          />
         </div>
       )}
 

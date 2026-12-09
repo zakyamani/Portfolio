@@ -10,7 +10,7 @@ export const profile = {
   headline: 'Informatics Engineering Student @ ITB | Competitive Programmer & Math Enthusiast',
   status: 'Informatics Engineering @ ITB • GPA 3.90',
   summary:
-    'Undergraduate Informatics Engineering student at Institut Teknologi Bandung (GPA 3.90/4.00) passionate about ' +
+    'Undergraduate Informatics Engineering student at Institut Teknologi Bandung (GPA 3.90/4.00) focused on ' +
     'competitive programming, algorithmic problem setting, and mathematics education. ICPC Asia Jakarta 2026 Regional ' +
     'Finalist (7th Nationally) and Bakti BCA Scholarship Awardee.',
   email: 'mzakyrice@gmail.com',
@@ -40,7 +40,7 @@ export const clusterMeta: Record<ClusterType, ClusterMeta> = {
     label: 'Profile',
     shortLabel: 'Profile',
     tagline: 'Overview',
-    color: { dark: '#4d7dff', light: '#004dff' },
+    color: { dark: '#f97316', light: '#ea580c' },
   },
   education: {
     label: 'Education',
@@ -52,25 +52,25 @@ export const clusterMeta: Record<ClusterType, ClusterMeta> = {
     label: 'Experience',
     shortLabel: 'Experience',
     tagline: 'Roles & Teaching',
-    color: { dark: '#a78bfa', light: '#7c3aed' },
+    color: { dark: '#fb923c', light: '#c2410c' },
   },
   honors: {
     label: 'Honors & Awards',
     shortLabel: 'Honors',
     tagline: 'Contests & Grants',
-    color: { dark: '#fbbf24', light: '#d97706' },
+    color: { dark: '#facc15', light: '#ca8a04' },
   },
   skills: {
     label: 'Skills & Interests',
     shortLabel: 'Skills',
     tagline: 'Tech & Domains',
-    color: { dark: '#34d399', light: '#059669' },
+    color: { dark: '#2dd4bf', light: '#0d9488' },
   },
   contact: {
     label: 'Contact',
     shortLabel: 'Contact',
     tagline: 'Get in Touch',
-    color: { dark: '#f472b6', light: '#db2777' },
+    color: { dark: '#a1a1aa', light: '#52525b' },
   },
 };
 
@@ -89,23 +89,23 @@ export const canvasPalette: Record<
   }
 > = {
   dark: {
-    background: '#070b14',
-    label: 'rgba(226, 232, 240, 0.95)',
-    labelMuted: 'rgba(148, 163, 184, 0.9)',
-    labelHalo: 'rgba(7, 11, 20, 0.85)',
-    link: 'rgba(148, 163, 184, 0.28)',
-    linkCross: 'rgba(129, 140, 248, 0.32)',
-    linkDim: 'rgba(148, 163, 184, 0.06)',
-    grid: 'rgba(148, 163, 184, 0.07)',
+    background: '#090a0e',
+    label: 'rgba(244, 244, 245, 0.95)',
+    labelMuted: 'rgba(161, 161, 170, 0.88)',
+    labelHalo: 'rgba(9, 10, 14, 0.88)',
+    link: 'rgba(161, 161, 170, 0.24)',
+    linkCross: 'rgba(249, 115, 22, 0.30)',
+    linkDim: 'rgba(161, 161, 170, 0.05)',
+    grid: 'rgba(244, 244, 245, 0.06)',
   },
   light: {
-    background: '#f8fafc',
-    label: 'rgba(15, 23, 42, 0.92)',
-    labelMuted: 'rgba(71, 85, 105, 0.9)',
-    labelHalo: 'rgba(248, 250, 252, 0.9)',
-    link: 'rgba(71, 85, 105, 0.3)',
-    linkCross: 'rgba(79, 70, 229, 0.3)',
-    linkDim: 'rgba(71, 85, 105, 0.07)',
-    grid: 'rgba(15, 23, 42, 0.06)',
+    background: '#fafafa',
+    label: 'rgba(24, 24, 27, 0.94)',
+    labelMuted: 'rgba(82, 82, 91, 0.9)',
+    labelHalo: 'rgba(250, 250, 250, 0.92)',
+    link: 'rgba(82, 82, 91, 0.26)',
+    linkCross: 'rgba(234, 88, 12, 0.28)',
+    linkDim: 'rgba(82, 82, 91, 0.06)',
+    grid: 'rgba(24, 24, 27, 0.06)',
   },
 };

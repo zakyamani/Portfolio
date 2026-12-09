@@ -49,21 +49,21 @@ function ContactCard() {
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/50 p-2 pl-3 dark:border-white/10 dark:bg-white/5">
-        <Mail className="h-4 w-4 shrink-0 text-pink-500" aria-hidden="true" />
+      <div className="flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-2 pl-3 dark:border-white/10 dark:bg-white/[0.03]">
+        <Mail className="h-4 w-4 shrink-0 text-brand-500" aria-hidden="true" />
         <a
           href={`mailto:${profile.email}`}
-          className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 hover:underline dark:text-slate-100"
+          className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-800 hover:underline dark:text-zinc-100"
         >
           {profile.email}
         </a>
         <button
           type="button"
           onClick={async () => setCopied(await copyText(profile.email))}
-          className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-colors ${
+          className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
             copied
-              ? 'bg-emerald-500 text-white'
-              : 'bg-slate-900 text-white hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200'
+              ? 'bg-brand-600 text-white'
+              : 'bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200'
           }`}
           aria-label="Copy email address"
         >
@@ -79,14 +79,14 @@ function ContactCard() {
         href={profile.linkedin.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/50 p-3 text-sm font-medium text-slate-800 transition-colors hover:border-[#0a66c2]/60 hover:text-[#0a66c2] dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:hover:text-[#70b5f9]"
+        className="flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3 text-sm font-medium text-zinc-800 transition-colors hover:border-brand-500/50 hover:text-brand-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-100 dark:hover:border-brand-500/40 dark:hover:text-brand-400"
       >
-        <LinkedInIcon className="h-4 w-4 shrink-0 text-[#0a66c2] dark:text-[#70b5f9]" />
+        <LinkedInIcon className="h-4 w-4 shrink-0 text-brand-500" />
         <span className="flex-1 truncate">{profile.linkedin.label}</span>
         <ExternalLink className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
       </a>
 
-      <div className="flex items-center gap-2 px-3 py-1 text-sm text-slate-500 dark:text-slate-400">
+      <div className="flex items-center gap-2 px-3 py-1 text-sm text-zinc-500 dark:text-zinc-400">
         <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
         {profile.location}
       </div>
