@@ -6,6 +6,7 @@ import PathFinderModal from './components/graph/PathFinderModal';
 import TopNavbar, { cvHref } from './components/hud/TopNavbar';
 import CommandPalette, { type PaletteAction } from './components/hud/CommandPalette';
 import NodeDetailDrawer from './components/hud/NodeDetailDrawer';
+import BfsLoadingScreen from './components/hud/BfsLoadingScreen';
 import ClassicResumeView from './components/classic/ClassicResumeView';
 import { graphNodes } from './data/graphNodes';
 import { graphLinks } from './data/graphLinks';
@@ -41,6 +42,14 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pathFinderOpen, setPathFinderOpen] = useState(false);
   const [pathFinderSource, setPathFinderSource] = useState<string | null>(null);
+  const pendingPathSwitchRef = useRef(false);
+
+  // BFS loading screen: plays on initial page load and whenever switching between Classic CV & Graph
+  const [loader, setLoader] = useState<{ active: boolean; runId: number; mode: 'initial' | 'switch' }>({
+    active: true,
+    runId: 1,
+    mode: 'initial',
+  });
 
   const canvasRef = useRef<GraphCanvasHandle>(null);
 
@@ -59,7 +68,27 @@ export default function App() {
 
   const selectedNode = selectedId ? (nodeById.get(selectedId) ?? null) : null;
 
-  // Focus a node: ensures filter reveals it, switches to graph view if needed, selects & moves camera.
+  /** Transitions to another page/view behind the BFS loading screen. */
+  const switchView = useCallback(
+    (nextView: ViewMode, afterMount?: () => void) => {
+      if (nextView === view) {
+        afterMount?.();
+        return;
+      }
+      setLoader((prev) => ({ active: true, runId: prev.runId + 1, mode: 'switch' }));
+      setView(nextView);
+      if (afterMount) {
+        window.setTimeout(afterMount, 140);
+      }
+    },
+    [view],
+  );
+
+  const handleLoaderComplete = useCallback(() => {
+    setLoader((prev) => (prev.active ? { ...prev, active: false } : prev));
+  }, []);
+
+  // Focus a node: ensures filter reveals it, switches to graph view (with BFS loader) if needed, selects & moves camera.
   const navigateToNode = useCallback(
     (id: string) => {
       const target = nodeById.get(id);
@@ -69,13 +98,12 @@ export default function App() {
       }
       setSelectedId(id);
       if (view !== 'graph') {
-        setView('graph');
-        window.setTimeout(() => canvasRef.current?.focusNode(id), 120);
+        switchView('graph', () => canvasRef.current?.focusNode(id));
       } else {
         canvasRef.current?.focusNode(id);
       }
     },
-    [nodeById, filter, view, setSelectedId],
+    [nodeById, filter, view, setSelectedId, switchView],
   );
 
   const openPathFinderFrom = useCallback((fromId?: string) => {
@@ -86,6 +114,7 @@ export default function App() {
   // Global keyboard shortcuts: Ctrl/Cmd+K (search), Esc (close drawer / clear path).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (loader.active) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen((open) => !open);
@@ -98,7 +127,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [paletteOpen, pathFinderOpen, selectedId, setSelectedId, path, clearPath]);
+  }, [loader.active, paletteOpen, pathFinderOpen, selectedId, setSelectedId, path, clearPath]);
 
   const paletteActions = useMemo<PaletteAction[]>(
     () => [
@@ -114,7 +143,7 @@ export default function App() {
         label: view === 'graph' ? 'Switch to Classic CV Mode' : 'Switch to Interactive Graph Mode',
         keywords: 'view mode cv classic resume graph layout',
         icon: view === 'graph' ? FileText : Network,
-        run: () => setView((v) => (v === 'graph' ? 'classic' : 'graph')),
+        run: () => switchView(view === 'graph' ? 'classic' : 'graph'),
       },
       {
         id: 'act-theme',
@@ -132,8 +161,7 @@ export default function App() {
           setFilter('all');
           clearPath();
           setSelectedId(null);
-          if (view !== 'graph') setView('graph');
-          window.setTimeout(() => canvasRef.current?.reset(), 40);
+          switchView('graph', () => canvasRef.current?.reset());
         },
       },
       {
@@ -151,14 +179,22 @@ export default function App() {
         },
       },
     ],
-    [view, theme, toggleTheme, openPathFinderFrom, selectedId, clearPath, setSelectedId],
+    [view, theme, toggleTheme, openPathFinderFrom, selectedId, clearPath, setSelectedId, switchView],
   );
 
   return (
     <div className="relative h-full w-full overflow-hidden select-none">
+      <BfsLoadingScreen
+        active={loader.active}
+        runId={loader.runId}
+        mode={loader.mode}
+        theme={theme}
+        onComplete={handleLoaderComplete}
+      />
+
       <TopNavbar
         view={view}
-        onViewChange={setView}
+        onViewChange={(v) => switchView(v)}
         theme={theme}
         onToggleTheme={toggleTheme}
         onOpenSearch={() => setPaletteOpen(true)}
@@ -180,7 +216,7 @@ export default function App() {
             filter={filter}
             reducedMotion={reducedMotion}
             isMobile={isMobile}
-            keyboardEnabled={!paletteOpen && !pathFinderOpen}
+            keyboardEnabled={!paletteOpen && !pathFinderOpen && !loader.active}
             onHover={setHoveredId}
             onSelect={setSelectedId}
           />
@@ -190,7 +226,7 @@ export default function App() {
             <div className="pointer-events-none fixed inset-x-3 top-20 z-20 flex justify-center sm:top-[5.25rem]">
               <button
                 type="button"
-                onClick={() => setView('classic')}
+                onClick={() => switchView('classic')}
                 className="glass pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200"
               >
                 <FileText className="h-3.5 w-3.5 text-brand-500" aria-hidden="true" />
@@ -238,7 +274,7 @@ export default function App() {
             adj={adj}
             degrees={degrees}
             onOpenInGraph={navigateToNode}
-            onExploreGraph={() => setView('graph')}
+            onExploreGraph={() => switchView('graph')}
             onOpenPathFinder={(fromId) => openPathFinderFrom(fromId)}
           />
         </div>
@@ -255,7 +291,13 @@ export default function App() {
 
       <PathFinderModal
         open={pathFinderOpen}
-        onClose={() => setPathFinderOpen(false)}
+        onClose={() => {
+          setPathFinderOpen(false);
+          if (pendingPathSwitchRef.current) {
+            pendingPathSwitchRef.current = false;
+            switchView('graph');
+          }
+        }}
         nodes={graphNodes}
         adj={adj}
         hubs={hubs}
@@ -265,7 +307,9 @@ export default function App() {
           if (found && filter !== 'all') setFilter('all');
           setSelectedId(null);
           setPath(found);
-          if (found && view !== 'graph') setView('graph');
+          if (found && view !== 'graph') {
+            pendingPathSwitchRef.current = true;
+          }
         }}
       />
     </div>

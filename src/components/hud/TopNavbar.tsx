@@ -148,8 +148,8 @@ export default function TopNavbar({ view, onViewChange, theme, onToggleTheme, on
 
   if (docked) {
     return (
-      <header className="no-print fixed inset-x-0 top-0 z-30 h-14 border-b border-zinc-300/85 bg-[#e4e6eb]/90 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#090a0e]/90">
-        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <header className="no-print fixed inset-x-0 top-0 z-30 h-14 border-b border-zinc-300/55 bg-[#e4e6eb]/80 backdrop-blur-md dark:border-white/[0.06] dark:bg-[#090a0e]/80">
+        <div className="flex h-full w-full items-center justify-between gap-3 px-5 sm:px-8 lg:px-10">
           <div className="flex min-w-0 items-center gap-4">
             {identity}
             {searchTrigger}
