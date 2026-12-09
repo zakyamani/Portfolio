@@ -262,12 +262,7 @@ export default function ClassicResumeView({
   return (
     <div ref={scrollRef} className="cv-grid-surface scrollbar-thin relative h-full w-full overflow-y-auto">
       {/* Living graph background: traveling orange node/edge signals + cursor-proximity edge bending */}
-      <InteractiveGraphBackdrop
-        theme={theme}
-        degrees={degrees}
-        activeId={activeId}
-        activeNeighbors={activeNeighbors}
-      />
+      <InteractiveGraphBackdrop theme={theme} activeId={activeId} activeNeighbors={activeNeighbors} />
 
       <main className="relative z-10 w-full px-5 pb-16 pt-14 sm:px-8 lg:px-10 print:p-0">
         {/* ───────────────────────────── FULL-WIDTH FRAMELESS HERO ───────────────────────────── */}
