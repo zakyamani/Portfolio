@@ -214,6 +214,8 @@ const smoothstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** Smooth quintic ease-in-out: gentle takeoff, unmistakable glide, silky settle into 1:1 alignment. */
+const easeInOutQuart = (t: number) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2);
 
 interface MiniGeometry {
   /** Scale of the miniature graph relative to the full-screen background graph. */
@@ -299,8 +301,8 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
     if (!canvas || !ctx) return;
 
     const reducedMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const loadMs = mode === 'initial' ? 2500 : 1650;
-    const zoomMs = reducedMotion ? 0 : mode === 'initial' ? 950 : 750;
+    const loadMs = mode === 'initial' ? 2450 : 1600;
+    const zoomMs = reducedMotion ? 550 : mode === 'initial' ? 1250 : 1050;
     const start = performance.now();
     const { nodes, edges } = layout;
     const nodeCount = nodes.length;
@@ -309,6 +311,7 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
     let raf = 0;
     let finished = false;
     let zoomStarted = false;
+    let lastProgressUpdate = 0;
 
     const finish = () => {
       if (finished) return;
@@ -317,7 +320,7 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
       onCompleteRef.current();
     };
 
-    const draw = (now: number, p: number, e: number) => {
+    const draw = (now: number, p: number, zt: number) => {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -341,25 +344,41 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
       const { scale: s0, left, right, top, bottom } = miniRef.current;
       const cx = w / 2;
       const cy = h / 2;
-      const s = Math.pow(s0, 1 - e);
-      const m = 1 - e;
-      const boost = 1 + (MINI_NODE_BOOST - 1) * m;
+
+      // Separate timelines so the zoom-out motion is clearly visible before the page reveals:
+      // 1) Card frame dissolves early (0.00 -> 0.24) so the graph breaks free cleanly.
+      // 2) Graph expands smoothly from miniScale -> 1.0 across (0.04 -> 0.88).
+      // 3) Style stays vivid while expanding, then gently relaxes into exact BACKDROP_STYLE (0.45 -> 0.94).
+      // 4) Background veil stays mostly opaque during expansion, then reveals the page (0.46 -> 0.92).
+      // 5) Final handoff fades the loader graph into the identical live InteractiveGraphBackdrop (0.86 -> 1.00).
+      const cardFade = 1 - smoothstep(0.0, 0.24, zt);
+      const scaleT = easeInOutQuart(smoothstep(0.04, 0.88, zt));
+      const styleFade = 1 - easeInOutCubic(smoothstep(0.45, 0.94, zt));
+      const bgAlpha = 1 - smoothstep(0.46, 0.92, zt);
+      const graphAlpha = 1 - smoothstep(0.86, 1.0, zt);
+
+      const s = Math.pow(s0, 1 - scaleT);
+      const boost = 1 + (MINI_NODE_BOOST - 1) * (1 - scaleT);
       const timeSec = now / 1000;
 
       const pathFound = p >= 0.81;
       const bfsRatio = Math.min(1, p / 0.8);
       const snap = bfs.snapshots[Math.min(bfs.snapshots.length - 1, Math.floor(bfsRatio * bfs.snapshots.length))];
 
-      // Opaque backdrop fades away while zooming, revealing the page underneath.
-      if (e > 0) canvas.style.backgroundColor = 'transparent';
-      const bgAlpha = 1 - smoothstep(0.08, 0.8, e);
+      // Backdrop veil: stays solid during the first half of zoom-out so the expanding graph is crystal clear.
       if (bgAlpha > 0.002) {
         ctx.fillStyle = rgba(bg, bgAlpha);
         ctx.fillRect(0, 0, w, h);
+
+        // Subtle warm ambient radial glow behind the graph while loading/expanding
+        const glowR = Math.min(w, h) * (0.3 + 0.22 * scaleT);
+        const rad = ctx.createRadialGradient(cx, cy, 8, cx, cy, glowR);
+        rad.addColorStop(0, rgba(orange, bgAlpha * (dark ? 0.09 : 0.06)));
+        rad.addColorStop(1, rgba(orange, 0));
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, w, h);
       }
 
-      // Graph (fades out in the last stretch so it hands over to the real background without doubling up).
-      const graphAlpha = 1 - smoothstep(0.82, 1, e);
       if (graphAlpha <= 0.002) return;
       ctx.globalAlpha = graphAlpha;
 
@@ -369,17 +388,21 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
         curY[i] = cy + (ys[i] + wobbleY(ph, timeSec) - cy) * s;
       }
 
-      // Frame around the miniature graph; expands out of view as the graph zooms.
-      if (m > 0.002) {
-        const l = cx + (left - cx) / s0 * s;
-        const r = cx + (right - cx) / s0 * s;
-        const t = cy + (top - cy) / s0 * s;
-        const b = cy + (bottom - cy) / s0 * s;
+      // Frame around the miniature graph; smoothly expands and dissolves early so the graph flies out freely.
+      if (cardFade > 0.002) {
+        const l = cx + ((left - cx) / s0) * s;
+        const r = cx + ((right - cx) / s0) * s;
+        const t = cy + ((top - cy) / s0) * s;
+        const b = cy + ((bottom - cy) / s0) * s;
         ctx.beginPath();
         ctx.roundRect(l, t, r - l, b - t, 16);
-        ctx.fillStyle = dark ? `rgba(13, 16, 23, ${(0.8 * m).toFixed(3)})` : `rgba(236, 238, 242, ${(0.75 * m).toFixed(3)})`;
+        ctx.fillStyle = dark
+          ? `rgba(13, 16, 23, ${(0.8 * cardFade).toFixed(3)})`
+          : `rgba(236, 238, 242, ${(0.75 * cardFade).toFixed(3)})`;
         ctx.fill();
-        ctx.strokeStyle = dark ? `rgba(255, 255, 255, ${(0.08 * m).toFixed(3)})` : `rgba(161, 161, 170, ${(0.7 * m).toFixed(3)})`;
+        ctx.strokeStyle = dark
+          ? `rgba(255, 255, 255, ${(0.08 * cardFade).toFixed(3)})`
+          : `rgba(161, 161, 170, ${(0.7 * cardFade).toFixed(3)})`;
         ctx.lineWidth = 1;
         ctx.stroke();
       }
@@ -403,7 +426,7 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
           lw = 2.6;
           glow = true;
         } else if (pathFound) {
-          alpha = 0.09;
+          alpha = 0.11;
         } else if (snap.activeEdges.has(i)) {
           color = orange;
           alpha = 0.95;
@@ -419,13 +442,13 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
         const x2 = curX[ed.targetIdx];
         const y2 = curY[ed.targetIdx];
 
-        if (glow && m > 0.002) {
+        if (glow && styleFade > 0.005) {
           ctx.beginPath();
           ctx.moveTo(x1, y1);
           ctx.lineTo(x2, y2);
           ctx.setLineDash([]);
-          ctx.strokeStyle = rgba(orange, 0.22 * m);
-          ctx.lineWidth = 6;
+          ctx.strokeStyle = rgba(orange, 0.24 * styleFade);
+          ctx.lineWidth = lerp(2.5, 6, styleFade);
           ctx.lineCap = 'round';
           ctx.stroke();
           ctx.lineCap = 'butt';
@@ -435,8 +458,8 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
         ctx.setLineDash(isCross && !onPath && alpha < 0.5 ? [3.5, 4.5] : []);
-        ctx.strokeStyle = rgba(mixRgb(bgColor, color, m), lerp(bgAlphaEdge, alpha, m));
-        ctx.lineWidth = lerp(0.85, lw, m);
+        ctx.strokeStyle = rgba(mixRgb(bgColor, color, styleFade), lerp(bgAlphaEdge, alpha, styleFade));
+        ctx.lineWidth = lerp(0.85, lw, styleFade);
         ctx.stroke();
       }
       ctx.setLineDash([]);
@@ -459,14 +482,14 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
         let stroke: Rgb = neutral;
         let strokeA = 0.28;
         let ringA = 0;
-        let ringColor: Rgb = orange;
+        const ringColor: Rgb = orange;
 
         if (onPath || isCurrent) {
           fill = orange;
           fillA = 1;
           stroke = orange;
           strokeA = 1;
-          ringA = 0.45;
+          ringA = 0.48;
         } else if (queued) {
           fill = orange;
           fillA = 0.4;
@@ -479,8 +502,8 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
           strokeA = 0.6;
         }
         if (dimmed) {
-          fillA *= 0.35;
-          strokeA *= 0.35;
+          fillA *= 0.4;
+          strokeA *= 0.4;
         }
         if (isEndpoint && !onPath && !isCurrent) {
           stroke = orange;
@@ -490,32 +513,44 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
 
         const rScreen = v.r * s * boost;
         const bgRing = isHub ? style.hubRing : 0;
-        const ringAlpha = lerp(bgRing, Math.max(ringA, bgRing), m);
-        const ringOffset = 3.8 * (1 - 0.45 * m);
+        const ringAlpha = lerp(bgRing, Math.max(ringA, bgRing), styleFade);
+        const ringOffset = 3.8 * (1 - 0.45 * (1 - scaleT));
+
+        // Soft orange radial halo on shortest-path vertices as they glide into place
+        if ((onPath || isCurrent) && styleFade > 0.02) {
+          const glowR = rScreen * 3.8 + 6 * styleFade;
+          const halo = ctx.createRadialGradient(x, y, rScreen * 0.4, x, y, glowR);
+          halo.addColorStop(0, rgba(orange, 0.28 * styleFade));
+          halo.addColorStop(1, rgba(orange, 0));
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(x, y, glowR, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         if (ringAlpha > 0.003) {
           ctx.beginPath();
           ctx.arc(x, y, rScreen + ringOffset, 0, Math.PI * 2);
           ctx.strokeStyle = rgba(ringColor, ringAlpha);
-          ctx.lineWidth = lerp(0.8, 1.2, m);
+          ctx.lineWidth = lerp(0.8, 1.2, styleFade);
           ctx.stroke();
         }
 
         ctx.beginPath();
         ctx.arc(x, y, rScreen, 0, Math.PI * 2);
-        ctx.fillStyle = rgba(mixRgb(neutral, fill, m), lerp(style.node, fillA, m));
+        ctx.fillStyle = rgba(mixRgb(neutral, fill, styleFade), lerp(style.node, fillA, styleFade));
         ctx.fill();
-        if (strokeA * m > 0.003) {
-          ctx.strokeStyle = rgba(stroke, strokeA * m);
+        if (strokeA * styleFade > 0.003) {
+          ctx.strokeStyle = rgba(stroke, strokeA * styleFade);
           ctx.lineWidth = 1.3;
           ctx.stroke();
         }
 
-        if (isEndpoint && m > 0.02) {
+        if (isEndpoint && cardFade > 0.02) {
           ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'alphabetic';
-          ctx.fillStyle = rgba(orange, m);
+          ctx.fillStyle = rgba(orange, cardFade);
           ctx.fillText(i === bfs.source ? 'S' : 'T', x, y - rScreen - 6);
         }
       }
@@ -526,22 +561,24 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
     const tick = (now: number) => {
       const elapsed = Math.max(0, now - start);
       const p = Math.min(1, elapsed / loadMs);
-      setProgress(p);
 
-      let e = 0;
       if (p >= 1) {
         if (!zoomStarted) {
           zoomStarted = true;
+          setProgress(1);
           setZooming(true);
         }
-        const zt = zoomMs === 0 ? 1 : Math.min(1, (elapsed - loadMs) / zoomMs);
-        e = easeInOutCubic(zt);
-        draw(now, p, e);
+        const zt = Math.min(1, (elapsed - loadMs) / zoomMs);
+        draw(now, p, zt);
         if (zt >= 1) {
           finish();
           return;
         }
       } else {
+        if (now - lastProgressUpdate > 32) {
+          lastProgressUpdate = now;
+          setProgress(p);
+        }
         draw(now, p, 0);
       }
       raf = window.requestAnimationFrame(tick);
@@ -582,14 +619,16 @@ function LoaderOverlay({ runId, mode, theme, onComplete }: LoaderOverlayProps) {
       initial={{ opacity: 1 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.2, ease: 'easeOut' }}
-      className="no-print fixed inset-0 z-[60] select-none text-zinc-900 dark:text-zinc-100"
+      transition={{ duration: 0.08, ease: 'easeOut' }}
+      className={`no-print fixed inset-0 z-[60] select-none text-zinc-900 dark:text-zinc-100 ${
+        zooming ? 'pointer-events-none' : ''
+      }`}
     >
-      <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full bg-[#e4e6eb] dark:bg-[#090a0e]" />
+      <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
 
       <motion.div
-        animate={{ opacity: zooming ? 0 : 1 }}
-        transition={{ duration: 0.25 }}
+        animate={{ opacity: zooming ? 0 : 1, y: zooming ? 10 : 0 }}
+        transition={{ duration: 0.22, ease: 'easeOut' }}
         className="pointer-events-none absolute inset-0"
       >
         {/* Top BFS Telemetry Strip */}
