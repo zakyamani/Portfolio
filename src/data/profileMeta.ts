@@ -18,6 +18,25 @@ export const profile = {
     label: 'linkedin.com/in/zaky-amani',
     url: 'https://www.linkedin.com/in/zaky-amani',
   },
+  github: {
+    label: 'github.com/zakyamani',
+    url: 'https://github.com/zakyamani',
+  },
+  instagram: {
+    label: '@mzakyamani',
+    url: 'https://www.instagram.com/mzakyamani/',
+  },
+  x: {
+    label: '@zakyamani_',
+    url: 'https://x.com/zakyamani_',
+  },
+  tiktok: {
+    label: '@mzakyyyy',
+    url: 'https://www.tiktok.com/@mzakyyyy',
+  },
+  discord: {
+    username: 'zakyamani',
+  },
   location: 'Bandung, Indonesia',
   /** Relative to Vite's BASE_URL. */
   cvFile: 'cv/Muhammad_Zaky_Amani_CV.pdf',
@@ -55,24 +74,47 @@ export const clusterMeta: Record<ClusterType, ClusterMeta> = {
     color: { dark: '#fb923c', light: '#c2410c' },
   },
   honors: {
-    label: 'Honors & Awards',
-    shortLabel: 'Honors',
+    label: 'Achievement',
+    shortLabel: 'Achievement',
     tagline: 'Contests & Grants',
     color: { dark: '#facc15', light: '#ca8a04' },
   },
   skills: {
-    label: 'Skills & Interests',
-    shortLabel: 'Skills',
-    tagline: 'Tech & Domains',
+    label: 'Tech Stack',
+    shortLabel: 'Tech Stack',
+    tagline: 'Languages & Tools',
     color: { dark: '#2dd4bf', light: '#0d9488' },
   },
   contact: {
     label: 'Contact',
     shortLabel: 'Contact',
-    tagline: 'Get in Touch',
+    tagline: 'Social & Contact',
     color: { dark: '#a1a1aa', light: '#52525b' },
   },
 };
+
+/** Subtle green shade variants for each Tech Stack subcategory branch. */
+export const techCategoryColors: Record<string, { dark: string; light: string }> = {
+  'tech-languages': { dark: '#4ade80', light: '#16a34a' }, // Bright green
+  'tech-frontend': { dark: '#2dd4bf', light: '#0d9488' }, // Teal green
+  'tech-backend': { dark: '#10b981', light: '#047857' }, // Emerald green
+  'tech-databases': { dark: '#a3e635', light: '#65a30d' }, // Lime green
+  'tech-tools': { dark: '#6ee7b7', light: '#15803d' }, // Mint / forest green
+};
+
+/** Resolves the display color for any graph node (respecting Tech Stack subcategory green shades). */
+export function getNodeColor(
+  node: { id: string; cluster: ClusterType; parentId?: string },
+  theme: ThemeMode,
+  accentHex?: string,
+): string {
+  if (node.cluster === 'root' && accentHex) return accentHex;
+  if (node.cluster === 'skills') {
+    const branchColor = techCategoryColors[node.id] ?? (node.parentId ? techCategoryColors[node.parentId] : undefined);
+    if (branchColor) return branchColor[theme];
+  }
+  return clusterMeta[node.cluster].color[theme];
+}
 
 /** Canvas palette per theme (background, labels, edges). */
 export const canvasPalette: Record<
@@ -99,7 +141,7 @@ export const canvasPalette: Record<
     grid: 'rgba(244, 244, 245, 0.06)',
   },
   light: {
-    background: '#e4e6eb',
+    background: '#d5d8df',
     label: 'rgba(24, 24, 27, 0.94)',
     labelMuted: 'rgba(63, 63, 70, 0.88)',
     labelHalo: 'rgba(228, 230, 235, 0.94)',

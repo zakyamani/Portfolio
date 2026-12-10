@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentType, type Keyboard
 import { AnimatePresence, motion } from 'framer-motion';
 import { CornerDownLeft, Search, type LucideProps } from 'lucide-react';
 import type { GraphNode, ThemeMode } from '../../types/graph';
-import { clusterMeta } from '../../data/profileMeta';
+import { clusterMeta, getNodeColor } from '../../data/profileMeta';
 import { searchNodes } from '../../utils/graphHelpers';
 import { ClusterIcon } from '../ui/ClusterIcon';
 
@@ -170,8 +170,8 @@ export default function CommandPalette({ open, onClose, nodes, actions, onSelect
                           <span
                             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                             style={{
-                              backgroundColor: `${clusterMeta[item.node.cluster].color[theme]}1f`,
-                              color: clusterMeta[item.node.cluster].color[theme],
+                              backgroundColor: `${getNodeColor(item.node, theme)}1f`,
+                              color: getNodeColor(item.node, theme),
                             }}
                           >
                             <ClusterIcon cluster={item.node.cluster} className="h-4 w-4" />

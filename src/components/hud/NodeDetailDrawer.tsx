@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Calendar, Check, ChevronRight, Copy, ExternalLink, Mail, MapPin, Route, X } from 'lucide-react';
+import { Calendar, Check, ChevronRight, Mail, MapPin, Route, X } from 'lucide-react';
 import type { GraphNode, LinkType, ThemeMode } from '../../types/graph';
-import { clusterMeta, profile } from '../../data/profileMeta';
+import { clusterMeta, getNodeColor, profile } from '../../data/profileMeta';
 import type { AdjacencyList } from '../../utils/graphHelpers';
 import { ClusterIcon } from '../ui/ClusterIcon';
-import { LinkedInIcon } from '../ui/BrandIcons';
+import { DiscordIcon, GitHubIcon, InstagramIcon, LinkedInIcon, TikTokIcon, XIcon } from '../ui/BrandIcons';
 
 interface NodeDetailDrawerProps {
   node: GraphNode | null;
@@ -37,56 +37,112 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** Quick-contact card: one-click email copy + direct LinkedIn link. */
+/** Quick-contact icon row: direct social & mailto links + click-to-copy icon for Discord. */
 function ContactCard() {
-  const [copied, setCopied] = useState(false);
+  const [discordCopied, setDiscordCopied] = useState(false);
 
   useEffect(() => {
-    if (!copied) return;
-    const t = window.setTimeout(() => setCopied(false), 2000);
+    if (!discordCopied) return;
+    const t = window.setTimeout(() => setDiscordCopied(false), 2000);
     return () => window.clearTimeout(t);
-  }, [copied]);
+  }, [discordCopied]);
+
+  const iconBtnClass =
+    'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-400/50 bg-[#dfe2e8]/80 text-zinc-700 transition-colors hover:border-brand-500/50 hover:text-brand-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200 dark:hover:border-brand-500/40 dark:hover:text-brand-400';
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-2 pl-3 dark:border-white/10 dark:bg-white/[0.03]">
-        <Mail className="h-4 w-4 shrink-0 text-brand-500" aria-hidden="true" />
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <a
+          href={profile.linkedin.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={iconBtnClass}
+          aria-label="LinkedIn"
+          title="LinkedIn"
+        >
+          <LinkedInIcon className="h-[18px] w-[18px]" />
+        </a>
+
+        <a
+          href={profile.github.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={iconBtnClass}
+          aria-label="GitHub"
+          title="GitHub"
+        >
+          <GitHubIcon className="h-[18px] w-[18px]" />
+        </a>
+
+        <a
+          href={profile.instagram.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={iconBtnClass}
+          aria-label="Instagram"
+          title="Instagram"
+        >
+          <InstagramIcon className="h-[18px] w-[18px]" />
+        </a>
+
+        <a
+          href={profile.x.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={iconBtnClass}
+          aria-label="X"
+          title="X"
+        >
+          <XIcon className="h-4 w-4" />
+        </a>
+
+        <a
+          href={profile.tiktok.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={iconBtnClass}
+          aria-label="TikTok"
+          title="TikTok"
+        >
+          <TikTokIcon className="h-[18px] w-[18px]" />
+        </a>
+
         <a
           href={`mailto:${profile.email}`}
-          className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-800 hover:underline dark:text-zinc-100"
+          className={iconBtnClass}
+          aria-label="Send email"
+          title={`Email (${profile.email})`}
         >
-          {profile.email}
+          <Mail className="h-[18px] w-[18px]" aria-hidden="true" />
         </a>
+
         <button
           type="button"
-          onClick={async () => setCopied(await copyText(profile.email))}
-          className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
-            copied
-              ? 'bg-brand-600 text-white'
-              : 'bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200'
-          }`}
-          aria-label="Copy email address"
+          onClick={async () => {
+            if (await copyText(profile.discord.username)) setDiscordCopied(true);
+          }}
+          className={
+            discordCopied
+              ? 'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-brand-500 bg-brand-500/15 text-brand-600 dark:text-brand-400'
+              : iconBtnClass
+          }
+          aria-label="Copy Discord username"
+          title={discordCopied ? 'Discord copied!' : `Copy Discord (${profile.discord.username})`}
         >
-          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-          {copied ? 'Copied!' : 'Copy'}
+          {discordCopied ? (
+            <Check className="h-[18px] w-[18px]" aria-hidden="true" />
+          ) : (
+            <DiscordIcon className="h-[18px] w-[18px]" />
+          )}
         </button>
       </div>
+
       <span className="sr-only" aria-live="polite">
-        {copied ? 'Email copied to clipboard' : ''}
+        {discordCopied ? 'Discord username copied to clipboard' : ''}
       </span>
 
-      <a
-        href={profile.linkedin.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3 text-sm font-medium text-zinc-800 transition-colors hover:border-brand-500/50 hover:text-brand-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-100 dark:hover:border-brand-500/40 dark:hover:text-brand-400"
-      >
-        <LinkedInIcon className="h-4 w-4 shrink-0 text-brand-500" />
-        <span className="flex-1 truncate">{profile.linkedin.label}</span>
-        <ExternalLink className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
-      </a>
-
-      <div className="flex items-center gap-2 px-3 py-1 text-sm text-zinc-500 dark:text-zinc-400">
+      <div className="flex items-center gap-2 px-1 text-sm text-zinc-500 dark:text-zinc-400">
         <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
         {profile.location}
       </div>
@@ -127,7 +183,7 @@ export default function NodeDetailDrawer({
   }, [node]);
 
   const showContact = node && (node.cluster === 'contact' || node.kind === 'root');
-  const color = node ? clusterMeta[node.cluster].color[theme] : '#000';
+  const color = node ? getNodeColor(node, theme) : '#000';
 
   const variants = isMobile
     ? { initial: { y: '100%' }, animate: { y: 0 }, exit: { y: '100%' } }
@@ -142,7 +198,7 @@ export default function NodeDetailDrawer({
         </h3>
         <ul className="space-y-1">
           {list.map(({ n, type }) => {
-            const c = clusterMeta[n.cluster].color[theme];
+            const c = getNodeColor(n, theme);
             return (
               <li key={n.id}>
                 <button

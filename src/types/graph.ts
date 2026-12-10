@@ -20,6 +20,8 @@ export interface GraphNode {
   shortLabel?: string;
   cluster: ClusterType;
   kind: NodeKind;
+  /** Optional parent node id for nested branches (defaults to `cluster` for leaf nodes). */
+  parentId?: string;
   /** Role, award, or one-line headline shown below the title. */
   subtitle?: string;
   /** Organisation / institution related to the node. */

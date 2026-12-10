@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, Terminal } from 'lucide-react';
 import { ACCENT_THEMES, type AccentTheme } from '../../data/accentThemes';
-import type { ThemeMode } from '../../types/graph';
+import { getNodeColor } from '../../data/profileMeta';
+import type { ThemeMode, ViewMode } from '../../types/graph';
 import {
   BACKDROP_RGB,
   BACKDROP_STYLE,
-  getBackdropLayout,
   projectBackdropNodes,
   wobbleX,
   wobbleY,
@@ -18,10 +18,17 @@ interface BfsLoadingScreenProps {
   active: boolean;
   /** Incrementing ID so each trigger generates a fresh BFS traversal & message sequence. */
   runId: number;
-  /** 'initial' runs slightly longer on first visit; 'switch' is brisker when changing pages. */
+  /** 'initial' runs slightly longer on first visit; 'switch' zooms in from the current page first. */
   mode: 'initial' | 'switch';
+  /** View being left (used during the zoom-in enter transition on page switch). */
+  fromView: ViewMode;
+  /** Destination view so zoom-out lands 1:1 on either Classic CV backdrop or live Graph Mode. */
+  targetView: ViewMode;
+  layout: BackdropLayout;
   theme: ThemeMode;
   accent: AccentTheme;
+  /** Fires once the enter veil is fully opaque so the parent can swap views invisibly. */
+  onEntered?: () => void;
   onComplete: () => void;
 }
 
@@ -73,8 +80,8 @@ const FINAL_PHRASE = 'Path founded';
 
 const SOURCE_ID = 'zaky-amani';
 /** Size (px) of the miniature graph before it zooms to full-screen. */
-const MINI_MAX_WIDTH = 440;
-const MINI_MAX_HEIGHT = 320;
+const MINI_MAX_WIDTH = 520;
+const MINI_MAX_HEIGHT = 300;
 /** Radius multiplier applied while the graph is miniature so nodes stay legible. */
 const MINI_NODE_BOOST = 3.2;
 const CARD_PAD = 20;
@@ -208,6 +215,10 @@ const parseRgb = (s: string): Rgb => {
   const [r, g, b] = s.split(',').map((v) => Number(v.trim()));
   return [r, g, b];
 };
+const parseHex = (hex: string): Rgb => {
+  const v = hex.replace('#', '');
+  return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
+};
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const rgba = (c: Rgb, a: number) => `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${a.toFixed(3)})`;
@@ -256,7 +267,18 @@ function computeMiniGeometry(xs: Float64Array, ys: Float64Array, width: number, 
  * Breadth-First Search while Competitive Programming status logs cycle. When the shortest path is found, the
  * graph zooms to full size and lands exactly on the background graph.
  */
-export default function BfsLoadingScreen({ active, runId, mode, theme, accent, onComplete }: BfsLoadingScreenProps) {
+export default function BfsLoadingScreen({
+  active,
+  runId,
+  mode,
+  fromView,
+  targetView,
+  layout,
+  theme,
+  accent,
+  onEntered,
+  onComplete,
+}: BfsLoadingScreenProps) {
   return (
     <AnimatePresence>
       {active && (
@@ -264,8 +286,12 @@ export default function BfsLoadingScreen({ active, runId, mode, theme, accent, o
           key={`bfs-loader-${runId}`}
           runId={runId}
           mode={mode}
+          fromView={fromView}
+          targetView={targetView}
+          layout={layout}
           theme={theme}
           accent={accent}
+          onEntered={onEntered}
           onComplete={onComplete}
         />
       )}
@@ -276,21 +302,38 @@ export default function BfsLoadingScreen({ active, runId, mode, theme, accent, o
 interface LoaderOverlayProps {
   runId: number;
   mode: 'initial' | 'switch';
+  fromView: ViewMode;
+  targetView: ViewMode;
+  layout: BackdropLayout;
   theme: ThemeMode;
   accent: AccentTheme;
+  onEntered?: () => void;
   onComplete: () => void;
 }
 
-function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlayProps) {
+type LoaderPhase = 'entering' | 'loading' | 'zooming';
+
+function LoaderOverlay({
+  runId,
+  mode,
+  fromView,
+  targetView,
+  layout,
+  theme,
+  accent,
+  onEntered,
+  onComplete,
+}: LoaderOverlayProps) {
   const { width, height } = useWindowSize();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [progress, setProgress] = useState(0);
-  const [zooming, setZooming] = useState(false);
+  const [phase, setPhase] = useState<LoaderPhase>(mode === 'switch' ? 'entering' : 'loading');
 
-  const layout = useMemo(() => getBackdropLayout(), []);
-  const bfs = useMemo(() => simulateBfs(layout, runId), [layout, runId]);
+  // Freeze the layout snapshot for this loader run so external updates never restart the animation.
+  const [frozenLayout] = useState(layout);
+  const bfs = useMemo(() => simulateBfs(frozenLayout, runId), [frozenLayout, runId]);
   const messages = useMemo(() => buildMessageSequence(runId, mode), [runId, mode]);
-  const projected = useMemo(() => projectBackdropNodes(layout, width, height), [layout, width, height]);
+  const projected = useMemo(() => projectBackdropNodes(frozenLayout, width, height), [frozenLayout, width, height]);
   const mini = useMemo(
     () => computeMiniGeometry(projected.xs, projected.ys, width, height),
     [projected, width, height],
@@ -304,6 +347,8 @@ function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlay
   projectedRef.current = projected;
   const miniRef = useRef(mini);
   miniRef.current = mini;
+  const onEnteredRef = useRef(onEntered);
+  onEnteredRef.current = onEntered;
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
@@ -313,15 +358,17 @@ function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlay
     if (!canvas || !ctx) return;
 
     const reducedMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const loadMs = mode === 'initial' ? 2450 : 1600;
-    const zoomMs = reducedMotion ? 550 : mode === 'initial' ? 1250 : 1050;
+    const enterMs = mode === 'switch' ? (reducedMotion ? 320 : 950) : 0;
+    const loadMs = mode === 'initial' ? 3200 : 2300;
+    const zoomMs = reducedMotion ? 550 : mode === 'initial' ? 1400 : 1200;
     const start = performance.now();
-    const { nodes, edges } = layout;
+    const { nodes, edges } = frozenLayout;
     const nodeCount = nodes.length;
     const curX = new Float64Array(nodeCount);
     const curY = new Float64Array(nodeCount);
     let raf = 0;
     let finished = false;
+    let enteredFired = enterMs === 0;
     let zoomStarted = false;
     let lastProgressUpdate = 0;
 
@@ -329,10 +376,14 @@ function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlay
       if (finished) return;
       finished = true;
       window.cancelAnimationFrame(raf);
+      if (!enteredFired) {
+        enteredFired = true;
+        onEnteredRef.current?.();
+      }
       onCompleteRef.current();
     };
 
-    const draw = (now: number, p: number, zt: number) => {
+    const draw = (now: number, enterT: number, p: number, zt: number) => {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -353,22 +404,37 @@ function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlay
       const bg = parseRgb(palette.bg);
       const amber: Rgb = accentCanvas.secondary;
 
-      const { xs, ys } = projectedRef.current;
-      const { scale: s0, left, right, top, bottom } = miniRef.current;
+      const { xs, ys, fitScale } = projectedRef.current;
+      const { scale: s0 } = miniRef.current;
+      const isEntering = enterMs > 0 && enterT < 1;
+      const isZooming = zt > 0;
+      const isGraphTarget = (isEntering ? fromView : targetView) === 'graph';
       const cx = w / 2;
       const cy = h / 2;
 
-      // Separate timelines so the zoom-out motion is clearly visible before the page reveals:
-      // 1) Card frame dissolves early (0.00 -> 0.24) so the graph breaks free cleanly.
-      // 2) Graph expands smoothly from miniScale -> 1.0 across (0.04 -> 0.88).
-      // 3) Style stays vivid while expanding, then gently relaxes into exact BACKDROP_STYLE (0.45 -> 0.94).
-      // 4) Background veil stays mostly opaque during expansion, then reveals the page (0.46 -> 0.92).
-      // 5) Final handoff fades the loader graph into the identical live InteractiveGraphBackdrop (0.86 -> 1.00).
-      const cardFade = 1 - smoothstep(0.0, 0.24, zt);
-      const scaleT = easeInOutQuart(smoothstep(0.04, 0.88, zt));
-      const styleFade = 1 - easeInOutCubic(smoothstep(0.45, 0.94, zt));
-      const bgAlpha = 1 - smoothstep(0.46, 0.92, zt);
-      const graphAlpha = 1 - smoothstep(0.86, 1.0, zt);
+      // Symmetric 3-phase timelines:
+      // - Entering (switch only): full-screen departing page zooms IN to miniature BFS graph while veil fades in.
+      // - Loading: miniature BFS traversal runs on opaque veil.
+      // - Zooming: miniature graph zooms OUT 1:1 into the arriving page (Classic CV or Graph Mode).
+      let cardFade = 1;
+      let scaleT = 0;
+      let styleFade = 1;
+      let bgAlpha = 1;
+      let graphAlpha = 1;
+
+      if (isEntering) {
+        scaleT = 1 - easeInOutQuart(smoothstep(0.06, 0.96, enterT));
+        bgAlpha = smoothstep(0.0, 0.72, enterT);
+        styleFade = easeInOutCubic(smoothstep(0.16, 0.92, enterT));
+        graphAlpha = smoothstep(0.0, 0.16, enterT);
+        cardFade = smoothstep(0.65, 1.0, enterT);
+      } else if (isZooming) {
+        cardFade = 1 - smoothstep(0.0, 0.24, zt);
+        scaleT = easeInOutQuart(smoothstep(0.04, 0.88, zt));
+        styleFade = 1 - easeInOutCubic(smoothstep(0.45, 0.94, zt));
+        bgAlpha = 1 - smoothstep(0.46, 0.92, zt);
+        graphAlpha = 1 - smoothstep(0.86, 1.0, zt);
+      }
 
       const s = Math.pow(s0, 1 - scaleT);
       const boost = 1 + (MINI_NODE_BOOST - 1) * (1 - scaleT);
@@ -397,27 +463,10 @@ function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlay
 
       for (let i = 0; i < nodeCount; i++) {
         const ph = nodes[i].phase;
-        curX[i] = cx + (xs[i] + wobbleX(ph, timeSec) - cx) * s;
-        curY[i] = cy + (ys[i] + wobbleY(ph, timeSec) - cy) * s;
-      }
-
-      // Frame around the miniature graph; smoothly expands and dissolves early so the graph flies out freely.
-      if (cardFade > 0.002) {
-        const l = cx + ((left - cx) / s0) * s;
-        const r = cx + ((right - cx) / s0) * s;
-        const t = cy + ((top - cy) / s0) * s;
-        const b = cy + ((bottom - cy) / s0) * s;
-        ctx.beginPath();
-        ctx.roundRect(l, t, r - l, b - t, 16);
-        ctx.fillStyle = dark
-          ? `rgba(13, 16, 23, ${(0.8 * cardFade).toFixed(3)})`
-          : `rgba(236, 238, 242, ${(0.75 * cardFade).toFixed(3)})`;
-        ctx.fill();
-        ctx.strokeStyle = dark
-          ? `rgba(255, 255, 255, ${(0.08 * cardFade).toFixed(3)})`
-          : `rgba(161, 161, 170, ${(0.7 * cardFade).toFixed(3)})`;
-        ctx.lineWidth = 1;
-        ctx.stroke();
+        const wx = isGraphTarget ? 0 : wobbleX(ph, timeSec);
+        const wy = isGraphTarget ? 0 : wobbleY(ph, timeSec);
+        curX[i] = cx + (xs[i] + wx - cx) * s;
+        curY[i] = cy + (ys[i] + wy - cy) * s;
       }
 
       // Edges
@@ -467,12 +516,23 @@ function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlay
           ctx.lineCap = 'butt';
         }
 
+        const endEdgeAlpha = isGraphTarget
+          ? isCross
+            ? dark
+              ? 0.14
+              : 0.18
+            : dark
+              ? 0.22
+              : 0.26
+          : bgAlphaEdge;
+        const endEdgeWidth = isGraphTarget ? (isCross ? 0.95 : 1.35) : 0.85;
+
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
         ctx.setLineDash(isCross && !onPath && alpha < 0.5 ? [3.5, 4.5] : []);
-        ctx.strokeStyle = rgba(mixRgb(bgColor, color, styleFade), lerp(bgAlphaEdge, alpha, styleFade));
-        ctx.lineWidth = lerp(0.85, lw, styleFade);
+        ctx.strokeStyle = rgba(mixRgb(bgColor, color, styleFade), lerp(endEdgeAlpha, alpha, styleFade));
+        ctx.lineWidth = lerp(endEdgeWidth, lw, styleFade);
         ctx.stroke();
       }
       ctx.setLineDash([]);
@@ -524,8 +584,9 @@ function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlay
           ringA = 0.35;
         }
 
-        const rScreen = v.r * s * boost;
-        const bgRing = isHub ? style.hubRing : 0;
+        const targetRadius = isGraphTarget ? v.graphRadius * fitScale : v.r;
+        const rScreen = lerp(v.r * s * boost, targetRadius, scaleT);
+        const bgRing = isHub && !isGraphTarget ? style.hubRing : 0;
         const ringAlpha = lerp(bgRing, Math.max(ringA, bgRing), styleFade);
         const ringOffset = 3.8 * (1 - 0.45 * (1 - scaleT));
 
@@ -549,9 +610,16 @@ function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlay
           ctx.stroke();
         }
 
+        const endFillColor: Rgb = isGraphTarget
+          ? v.cluster === 'root'
+            ? orange
+            : parseHex(getNodeColor(v, themeMode))
+          : neutral;
+        const endFillAlpha = isGraphTarget ? 0.92 : style.node;
+
         ctx.beginPath();
         ctx.arc(x, y, rScreen, 0, Math.PI * 2);
-        ctx.fillStyle = rgba(mixRgb(neutral, fill, styleFade), lerp(style.node, fillA, styleFade));
+        ctx.fillStyle = rgba(mixRgb(endFillColor, fill, styleFade), lerp(endFillAlpha, fillA, styleFade));
         ctx.fill();
         if (strokeA * styleFade > 0.003) {
           ctx.strokeStyle = rgba(stroke, strokeA * styleFade);
@@ -573,16 +641,30 @@ function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlay
 
     const tick = (now: number) => {
       const elapsed = Math.max(0, now - start);
-      const p = Math.min(1, elapsed / loadMs);
+
+      if (enterMs > 0 && elapsed < enterMs) {
+        draw(now, elapsed / enterMs, 0, 0);
+        raf = window.requestAnimationFrame(tick);
+        return;
+      }
+
+      if (!enteredFired) {
+        enteredFired = true;
+        setPhase('loading');
+        onEnteredRef.current?.();
+      }
+
+      const loadElapsed = elapsed - enterMs;
+      const p = Math.min(1, loadElapsed / loadMs);
 
       if (p >= 1) {
         if (!zoomStarted) {
           zoomStarted = true;
           setProgress(1);
-          setZooming(true);
+          setPhase('zooming');
         }
-        const zt = Math.min(1, (elapsed - loadMs) / zoomMs);
-        draw(now, p, zt);
+        const zt = Math.min(1, (loadElapsed - loadMs) / zoomMs);
+        draw(now, 1, p, zt);
         if (zt >= 1) {
           finish();
           return;
@@ -592,11 +674,13 @@ function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlay
           lastProgressUpdate = now;
           setProgress(p);
         }
-        draw(now, p, 0);
+        draw(now, 1, p, 0);
       }
       raf = window.requestAnimationFrame(tick);
     };
 
+    // Paint frame 0 immediately so initial load is opaque and switch starts seamlessly from the current page.
+    draw(start, enterMs > 0 ? 0 : 1, 0, 0);
     raf = window.requestAnimationFrame(tick);
 
     const onKeyDown = (ev: KeyboardEvent) => {
@@ -608,7 +692,7 @@ function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlay
       window.cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [layout, bfs, mode]);
+  }, [frozenLayout, bfs, mode]);
 
   const pathFoundPhase = progress >= 0.81;
   const bfsRatio = Math.min(1, progress / 0.8);
@@ -634,14 +718,19 @@ function LoaderOverlay({ runId, mode, theme, accent, onComplete }: LoaderOverlay
       exit={{ opacity: 0 }}
       transition={{ duration: 0.08, ease: 'easeOut' }}
       className={`no-print fixed inset-0 z-[60] select-none text-zinc-900 dark:text-zinc-100 ${
-        zooming ? 'pointer-events-none' : ''
+        phase === 'loading'
+          ? 'bg-[#d5d8df] dark:bg-[#090a0e]'
+          : phase === 'zooming'
+            ? 'pointer-events-none bg-transparent'
+            : 'bg-transparent'
       }`}
     >
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
 
       <motion.div
-        animate={{ opacity: zooming ? 0 : 1, y: zooming ? 10 : 0 }}
-        transition={{ duration: 0.22, ease: 'easeOut' }}
+        initial={{ opacity: mode === 'switch' ? 0 : 1, y: mode === 'switch' ? 10 : 0 }}
+        animate={{ opacity: phase === 'loading' ? 1 : 0, y: phase === 'loading' ? 0 : 10 }}
+        transition={{ duration: 0.24, ease: 'easeOut' }}
         className="pointer-events-none absolute inset-0"
       >
         {/* Top BFS Telemetry Strip */}

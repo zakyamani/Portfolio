@@ -4,15 +4,15 @@ import { graphNodes } from './graphNodes';
 /**
  * Edges of the portfolio graph.
  *  - `hierarchy`: Root → Cluster and Cluster → Leaf (generated automatically from `graphNodes`).
- *  - `cross`: real-world relationships across categories (maintained manually below).
+ *  - `cross`: real-world relationships across categories & within the tech stack.
  */
 
 const ROOT_ID = 'zaky-amani';
 
-/** Root → Cluster and Cluster → Leaf links. */
+/** Root → Cluster, Cluster → Direct Child, and Category → Nested Leaf links. */
 const hierarchyLinks: GraphLink[] = graphNodes.flatMap<GraphLink>((node) => {
   if (node.kind === 'cluster') return [{ source: ROOT_ID, target: node.id, type: 'hierarchy' }];
-  if (node.kind === 'leaf') return [{ source: node.cluster, target: node.id, type: 'hierarchy' }];
+  if (node.kind === 'leaf') return [{ source: node.parentId ?? node.cluster, target: node.id, type: 'hierarchy' }];
   return [];
 });
 
@@ -21,32 +21,33 @@ const connect = (from: string, targets: string[], label?: string): GraphLink[] =
   targets.map((to) => ({ source: from, target: to, type: 'cross', label }));
 
 const crossLinks: GraphLink[] = [
-  // Competitive Programming ↔ C++, ICPC, INC, ARKAVIDIA, CT Problemsetter
-  ...connect(
-    'competitive-programming',
-    ['cpp', 'icpc-2026', 'inc-2026', 'arkavidia-11', 'itb-ct'],
-    'Competitive Programming',
-  ),
-
   // C++ is the language used in contests & CP staff work
-  ...connect('cpp', ['icpc-2026', 'inc-2026', 'arkavidia-11'], 'C++'),
+  ...connect('cpp', ['icpc-2026', 'inc-2026', 'arkavidia-11', 'itb-ct', 'c-lang'], 'C++'),
 
-  // Mathematics ↔ teaching, problem setting, and olympiads
-  ...connect(
-    'mathematics',
-    ['impact-itb', 'bpa-steik', 'astar-courses', 'iup-tutor', 'osn-math', 'logika-ui', 'kmnr-19'],
-    'Mathematics',
-  ),
-
-  // Python & GitHub ↔ hackathon and campus
+  // Python, Git & GitHub ↔ hackathon and campus
   ...connect('python', ['borneo-hack', 'itb'], 'Python'),
-  ...connect('github', ['borneo-hack', 'itb'], 'GitHub'),
+  ...connect('github', ['borneo-hack', 'itb', 'git', 'contact-github'], 'GitHub'),
+  ...connect('git', ['itb'], 'Git'),
+  ...connect('latex', ['itb', 'impact-itb', 'itb-ct'], 'LaTeX'),
 
-  // ITB ↔ scholarship, GPA, campus organisations
-  ...connect('itb', ['bakti-bca', 'gpa', 'arkavidia-11', 'impact-itb', 'bpa-steik'], 'Institut Teknologi Bandung'),
+  // ITB ↔ scholarship, GPA, campus organisations & coursework languages
+  ...connect(
+    'itb',
+    ['bakti-bca', 'gpa', 'arkavidia-11', 'impact-itb', 'bpa-steik', 'c-lang', 'java', 'haskell'],
+    'Institut Teknologi Bandung',
+  ),
 
   // High-school era achievements (2023–2024, during Jul 2022 – May 2025)
   ...connect('alkausar', ['osn-math', 'logika-ui', 'kmnr-19'], 'SMAS Insan Cendekia Al Kausar'),
+
+  // Web & Fullstack Tech Stack relationships
+  ...connect('typescript', ['javascript', 'react', 'nextjs', 'vite', 'nodejs'], 'TypeScript'),
+  ...connect('javascript', ['html', 'nodejs', 'expressjs'], 'JavaScript'),
+  ...connect('react', ['nextjs', 'vite', 'tailwindcss'], 'React'),
+  ...connect('css', ['html', 'tailwindcss', 'figma'], 'CSS'),
+  ...connect('nodejs', ['expressjs', 'docker'], 'Node.js'),
+  ...connect('postgresql', ['neondb', 'supabase', 'expressjs', 'docker'], 'PostgreSQL'),
+  ...connect('nextjs', ['supabase', 'neondb'], 'Next.js'),
 ];
 
 export const graphLinks: GraphLink[] = [...hierarchyLinks, ...crossLinks];

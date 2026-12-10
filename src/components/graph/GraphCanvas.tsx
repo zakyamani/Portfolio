@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from 'react-force-graph-2d';
-import { forceCollide } from 'd3-force';
+import { forceCollide, forceX, forceY } from 'd3-force';
 import type { ClusterFilter, GraphData, GraphLink, GraphNode, ThemeMode } from '../../types/graph';
 import type { GraphFocus } from '../../hooks/useGraphInteraction';
 import { ACCENT_THEMES, type AccentTheme } from '../../data/accentThemes';
-import { canvasPalette, clusterMeta } from '../../data/profileMeta';
-import { loadTintedLogo } from '../../utils/brandLogo';
+import { canvasPalette, clusterMeta, getNodeColor } from '../../data/profileMeta';
 import { endpointId, linkKey, nodeRadius } from '../../utils/graphHelpers';
+import { computeViewportFit } from '../../utils/backdropLayout';
 
 export interface GraphCanvasHandle {
   /** Animate the camera to a node. */
@@ -37,6 +37,7 @@ interface GraphCanvasProps {
   keyboardEnabled: boolean;
   onHover: (id: string | null) => void;
   onSelect: (id: string | null) => void;
+  onLayoutChange?: () => void;
   ref?: Ref<GraphCanvasHandle>;
 }
 
@@ -76,18 +77,43 @@ export default function GraphCanvas({
   keyboardEnabled,
   onHover,
   onSelect,
+  onLayoutChange,
   ref,
 }: GraphCanvasProps) {
   const fgRef = useRef<FGMethods | undefined>(undefined);
-  const logoRef = useRef<CanvasImageSource | null>(null);
+  const avatarRef = useRef<HTMLImageElement | null>(null);
   const userMovedCamera = useRef(false);
   const initialFitDone = useRef(false);
+  // Keep physics dormant on mount (0px shift during loading transition), then wake it up live on first node drag or reset.
+  const [physicsActive, setPhysicsActive] = useState(false);
+  const physicsActiveRef = useRef(false);
 
   const palette = canvasPalette[theme];
   const duration = reducedMotion ? 0 : 750;
   const pathNodes = useMemo(() => new Set(path ?? []), [path]);
   const pathIndex = useMemo(() => new Map((path ?? []).map((id, i) => [id, i + 1])), [path]);
   const nodeById = useMemo(() => new Map(data.nodes.map((n) => [n.id, n])), [data]);
+
+  // Leaf labels revealed by clicking a node:
+  // - the clicked node itself
+  // - its direct hierarchy children (parent clicked)
+  // - its cross-category connections (cross-linked node clicked)
+  const selectedRevealedLabels = useMemo(() => {
+    const revealed = new Set<string>();
+    if (!selectedId) return revealed;
+    revealed.add(selectedId);
+    for (const l of data.links) {
+      const s = endpointId(l.source);
+      const t = endpointId(l.target);
+      if (l.type === 'hierarchy') {
+        if (s === selectedId) revealed.add(t);
+      } else {
+        if (s === selectedId) revealed.add(t);
+        else if (t === selectedId) revealed.add(s);
+      }
+    }
+    return revealed;
+  }, [selectedId, data.links]);
 
   const radiusOf = useCallback((n: GraphNode) => nodeRadius(n, degrees.get(n.id) ?? 1), [degrees]);
 
@@ -98,16 +124,14 @@ export default function GraphCanvas({
 
   const accentCanvas = ACCENT_THEMES[accent].canvas[theme];
 
-  // ── Load accent-tinted logo for the root node ─────────────────────────
+  // ── Load profile picture for the root node (matches Main Page hero) ───
   useEffect(() => {
-    let active = true;
-    loadTintedLogo(accentCanvas.logoRgb).then(({ canvas }) => {
-      if (active && canvas) logoRef.current = canvas;
-    });
-    return () => {
-      active = false;
+    const img = new Image();
+    img.src = `${import.meta.env.BASE_URL}profile-picture.png`;
+    img.onload = () => {
+      avatarRef.current = img;
     };
-  }, [accentCanvas.logoRgb]);
+  }, []);
 
   // ── Physics configuration ────────────────────────────────────────────
   useEffect(() => {
@@ -117,20 +141,27 @@ export default function GraphCanvas({
     const linkForce = fg.d3Force('link');
     linkForce
       ?.distance((l: GraphLink) => {
-        if (l.type === 'cross') return 95;
-        return nodeById.get(endpointId(l.source))?.kind === 'root' ? 105 : 48;
+        if (l.type === 'cross') return 115;
+        const src = nodeById.get(endpointId(l.source));
+        if (src?.kind === 'root') return 140;
+        if (src?.id === 'skills') return 74;
+        return 46;
       })
-      .strength((l: GraphLink) => (l.type === 'cross' ? 0.07 : 0.65));
+      .strength((l: GraphLink) => (l.type === 'cross' ? 0.06 : 0.65));
 
     fg.d3Force('charge')
-      ?.strength((n: GraphNode) => (n.kind === 'root' ? -700 : n.kind === 'cluster' ? -320 : -110))
-      .distanceMax(420);
+      ?.strength((n: GraphNode) => (n.kind === 'root' ? -720 : n.kind === 'cluster' ? -340 : -115))
+      .distanceMax(460);
 
     // Root is pinned at the origin, so the default centering force is not needed.
     fg.d3Force('center', null);
+    // Wide landscape shaping matching settleGraphData so waking physics on drag stays in equilibrium.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    fg.d3Force('x', forceX<GraphNode>(0).strength(0.008) as any);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    fg.d3Force('y', forceY<GraphNode>(0).strength(0.13) as any);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     fg.d3Force('collide', forceCollide<GraphNode>((n) => radiusOf(n) + 6).strength(0.9) as any);
-    fg.d3ReheatSimulation();
   }, [radiusOf, nodeById]);
 
   // ── Camera helpers ───────────────────────────────────────────────────
@@ -138,10 +169,12 @@ export default function GraphCanvas({
     (ms = duration) => {
       const fg = fgRef.current;
       if (!fg) return;
-      const padding = isMobile ? 84 : 110;
-      fg.zoomToFit(ms, padding, (n) => isVisible(n as GraphNode));
+      const visible = data.nodes.filter((n) => isVisible(n));
+      const { centerX, centerY, fitScale } = computeViewportFit(visible, degrees, width, height);
+      fg.centerAt(centerX, centerY, ms);
+      fg.zoom(fitScale, ms);
     },
-    [duration, isMobile, isVisible],
+    [data.nodes, degrees, width, height, duration, isVisible],
   );
 
   const focusNode = useCallback(
@@ -171,13 +204,19 @@ export default function GraphCanvas({
     const fg = fgRef.current;
     if (!fg) return;
     for (const n of data.nodes) {
-      if (n.kind === 'root') continue;
+      if (n.kind === 'root') {
+        n.fx = 0;
+        n.fy = 0;
+        continue;
+      }
       n.fx = undefined;
       n.fy = undefined;
     }
-    fg.d3ReheatSimulation();
+    physicsActiveRef.current = true;
+    setPhysicsActive(true);
     userMovedCamera.current = false;
-    window.setTimeout(() => fit(), reducedMotion ? 0 : 350);
+    window.requestAnimationFrame(() => fgRef.current?.d3ReheatSimulation());
+    window.setTimeout(() => fit(reducedMotion ? 0 : 750), reducedMotion ? 0 : 350);
   }, [data, fit, reducedMotion]);
 
   useImperativeHandle(
@@ -193,13 +232,19 @@ export default function GraphCanvas({
     [focusNode, reset, fit, reducedMotion],
   );
 
-  // Initial camera fit (before the simulation fully settles).
+  // Instant initial camera fit right behind the opaque BFS loading screen so zoom-out lands 1:1.
   useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      if (!userMovedCamera.current) fit(0);
+    });
     const t = window.setTimeout(() => {
-      if (!userMovedCamera.current) fit(reducedMotion ? 0 : 900);
-    }, 650);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      if (!userMovedCamera.current) fit(0);
+    }, 60);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any, react-hooks/exhaustive-deps
   }, []);
 
   // Re-fit whenever the cluster filter changes.
@@ -264,7 +309,7 @@ export default function GraphCanvas({
       if (n.x === undefined || n.y === undefined) return;
       const { x, y } = n;
       const r = radiusOf(n);
-      const color = n.cluster === 'root' ? accentCanvas.hex : clusterMeta[n.cluster].color[theme];
+      const color = getNodeColor(n, theme, accentCanvas.hex);
       const inFocus = !focus || focus.nodes.has(n.id);
       const isOrigin = focus?.originId === n.id;
       const isSelected = selectedId === n.id;
@@ -292,14 +337,18 @@ export default function GraphCanvas({
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fillStyle = dark ? '#12141c' : '#eef0f4';
         ctx.fill();
-        const logo = logoRef.current;
-        if (logo) {
+        const avatar = avatarRef.current;
+        if (avatar && avatar.naturalWidth > 0) {
           ctx.save();
           ctx.beginPath();
-          ctx.arc(x, y, r * 0.9, 0, Math.PI * 2);
+          ctx.arc(x, y, r * 0.94, 0, Math.PI * 2);
           ctx.clip();
-          const s = r * 1.48;
-          ctx.drawImage(logo, x - s / 2, y - s / 2, s, s);
+          // Cover-fit centered on face (50% X, 26% Y) matching the Main Page hero photo
+          const side = Math.min(avatar.naturalWidth, avatar.naturalHeight);
+          const sx = (avatar.naturalWidth - side) * 0.5;
+          const sy = (avatar.naturalHeight - side) * 0.26;
+          const d = r * 1.92;
+          ctx.drawImage(avatar, sx, sy, side, side, x - d / 2, y - d / 2, d, d);
           ctx.restore();
         }
         ctx.lineWidth = Math.max(1.8, 2.2 / scale);
@@ -357,14 +406,9 @@ export default function GraphCanvas({
         ctx.fillText(String(step), bx, by + 0.5 / scale);
       }
 
-      // Label
-      const showLabel =
-        n.kind !== 'leaf' ||
-        scale >= 1.35 ||
-        isSelected ||
-        inPath ||
-        (focus !== null && focus.nodes.has(n.id) && focus.mode !== 'selected') ||
-        (focus?.mode === 'selected' && focus.nodes.has(n.id) && scale >= 0.9);
+      // Label: Root & its direct cluster children are always visible; deeper child labels
+      // only appear when their parent or a cross-category connection is clicked (or on an active path).
+      const showLabel = n.kind !== 'leaf' || inPath || selectedRevealedLabels.has(n.id);
 
       if (showLabel) {
         const px = n.kind === 'root' ? 15 : n.kind === 'cluster' ? 13 : 11.5;
@@ -393,7 +437,7 @@ export default function GraphCanvas({
 
       ctx.restore();
     },
-    [radiusOf, theme, accentCanvas.hex, focus, selectedId, pathNodes, pathIndex, palette, reducedMotion],
+    [radiusOf, theme, accentCanvas.hex, focus, selectedId, selectedRevealedLabels, pathNodes, pathIndex, palette, reducedMotion],
   );
 
   const paintPointerArea = useCallback(
@@ -411,7 +455,7 @@ export default function GraphCanvas({
   const originColor = useMemo(() => {
     const origin = focus?.originId ? nodeById.get(focus.originId) : undefined;
     if (!origin || origin.cluster === 'root') return accentCanvas.hex;
-    return clusterMeta[origin.cluster].color[theme];
+    return getNodeColor(origin, theme, accentCanvas.hex);
   }, [focus, nodeById, theme, accentCanvas.hex]);
 
   const linkColor = useCallback(
@@ -457,9 +501,12 @@ export default function GraphCanvas({
   const handleEngineStop = useCallback(() => {
     if (!initialFitDone.current) {
       initialFitDone.current = true;
-      if (!userMovedCamera.current) fit();
+      if (!userMovedCamera.current) fit(0);
     }
-  }, [fit]);
+    if (physicsActiveRef.current) {
+      onLayoutChange?.();
+    }
+  }, [fit, onLayoutChange]);
 
   return (
     <div
@@ -492,8 +539,8 @@ export default function GraphCanvas({
         linkDirectionalParticleWidth={3.2}
         linkDirectionalParticleSpeed={0.007}
         linkDirectionalParticleColor={() => accentCanvas.hex}
-        warmupTicks={reducedMotion ? 300 : 20}
-        cooldownTicks={reducedMotion ? 0 : 250}
+        warmupTicks={0}
+        cooldownTicks={physicsActive && !reducedMotion ? 250 : 0}
         d3AlphaDecay={0.025}
         d3VelocityDecay={0.32}
         minZoom={0.2}
@@ -508,6 +555,19 @@ export default function GraphCanvas({
           const id = (n as GraphNode).id;
           onSelect(id);
           focusNode(id);
+        }}
+        onNodeDrag={() => {
+          if (!physicsActiveRef.current) {
+            physicsActiveRef.current = true;
+            setPhysicsActive(true);
+            window.requestAnimationFrame(() => fgRef.current?.d3ReheatSimulation());
+          }
+        }}
+        onNodeDragEnd={(n) => {
+          const node = n as GraphNode;
+          node.fx = node.x;
+          node.fy = node.y;
+          onLayoutChange?.();
         }}
         onBackgroundClick={() => {
           onHover(null);

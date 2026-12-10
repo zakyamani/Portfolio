@@ -15,6 +15,7 @@ import { useGraphInteraction } from './hooks/useGraphInteraction';
 import { useTheme } from './hooks/useTheme';
 import { isMobileWidth, useWindowSize } from './hooks/useWindowSize';
 import { buildAdjacency, computeDegrees, createGraphData, indexNodes } from './utils/graphHelpers';
+import { buildBackdropLayout, settleGraphData, type BackdropLayout } from './utils/backdropLayout';
 import type { ClusterFilter, ViewMode } from './types/graph';
 
 function useReducedMotion(): boolean {
@@ -45,16 +46,30 @@ export default function App() {
   const pendingPathSwitchRef = useRef(false);
 
   // BFS loading screen: plays on initial page load and whenever switching between Classic CV & Graph
-  const [loader, setLoader] = useState<{ active: boolean; runId: number; mode: 'initial' | 'switch' }>({
+  const [loader, setLoader] = useState<{
+    active: boolean;
+    runId: number;
+    mode: 'initial' | 'switch';
+    fromView: ViewMode;
+    targetView: ViewMode;
+  }>({
     active: true,
     runId: 1,
     mode: 'initial',
+    fromView: 'classic',
+    targetView: 'classic',
   });
+  const pendingSwitchRef = useRef<{ nextView: ViewMode; afterMount?: () => void } | null>(null);
 
   const canvasRef = useRef<GraphCanvasHandle>(null);
 
-  // Build mutable simulation graph once, plus static adjacency & lookups.
-  const simData = useMemo(() => createGraphData(graphNodes, graphLinks), []);
+  // Build & pre-settle mutable simulation graph once using Graph Mode's exact forces,
+  // so Classic CV backdrop, BFS loading screen, and Graph Mode share identical coordinates from frame 0.
+  const simData = useMemo(() => {
+    const data = createGraphData(graphNodes, graphLinks);
+    settleGraphData(data);
+    return data;
+  }, []);
   const adj = useMemo(() => buildAdjacency(graphNodes, graphLinks), []);
   const degrees = useMemo(() => computeDegrees(adj), [adj]);
   const nodeById = useMemo(() => indexNodes(graphNodes), []);
@@ -63,30 +78,56 @@ export default function App() {
     [],
   );
 
+  // Shared layout synced from Graph Mode node positions into Background Graph & BFS Loading Screen
+  const [backdropLayout, setBackdropLayout] = useState<BackdropLayout>(() =>
+    buildBackdropLayout(simData.nodes, graphLinks),
+  );
+  const syncBackdropLayout = useCallback(() => {
+    setBackdropLayout(buildBackdropLayout(simData.nodes, graphLinks));
+  }, [simData]);
+
   const { setHoveredId, selectedId, setSelectedId, path, setPath, clearPath, pathEdges, focus } =
     useGraphInteraction(adj);
 
   const selectedNode = selectedId ? (nodeById.get(selectedId) ?? null) : null;
 
-  /** Transitions to another page/view behind the BFS loading screen. */
+  const flushPendingSwitch = useCallback(() => {
+    const pending = pendingSwitchRef.current;
+    if (!pending) return;
+    pendingSwitchRef.current = null;
+    setView(pending.nextView);
+    if (pending.afterMount) {
+      window.setTimeout(pending.afterMount, 140);
+    }
+  }, []);
+
+  /** Transitions to another page/view with a smooth zoom-in into the BFS loading screen, then zoom-out. */
   const switchView = useCallback(
     (nextView: ViewMode, afterMount?: () => void) => {
       if (nextView === view) {
         afterMount?.();
         return;
       }
-      setLoader((prev) => ({ active: true, runId: prev.runId + 1, mode: 'switch' }));
-      setView(nextView);
-      if (afterMount) {
-        window.setTimeout(afterMount, 140);
+      // Capture exact live node positions right before leaving Graph Mode
+      if (view === 'graph') {
+        syncBackdropLayout();
       }
+      pendingSwitchRef.current = { nextView, afterMount };
+      setLoader((prev) => ({
+        active: true,
+        runId: prev.runId + 1,
+        mode: 'switch',
+        fromView: view,
+        targetView: nextView,
+      }));
     },
-    [view],
+    [view, syncBackdropLayout],
   );
 
   const handleLoaderComplete = useCallback(() => {
+    flushPendingSwitch();
     setLoader((prev) => (prev.active ? { ...prev, active: false } : prev));
-  }, []);
+  }, [flushPendingSwitch]);
 
   // Focus a node: ensures filter reveals it, switches to graph view (with BFS loader) if needed, selects & moves camera.
   const navigateToNode = useCallback(
@@ -202,8 +243,12 @@ export default function App() {
         active={loader.active}
         runId={loader.runId}
         mode={loader.mode}
+        fromView={loader.fromView}
+        targetView={loader.targetView}
+        layout={backdropLayout}
         theme={theme}
         accent={accent}
+        onEntered={flushPendingSwitch}
         onComplete={handleLoaderComplete}
       />
 
@@ -238,6 +283,7 @@ export default function App() {
             keyboardEnabled={!paletteOpen && !pathFinderOpen && !loader.active}
             onHover={setHoveredId}
             onSelect={setSelectedId}
+            onLayoutChange={syncBackdropLayout}
           />
 
           {/* Quick mobile prompt to switch to Classic CV view on small screens */}
@@ -293,6 +339,7 @@ export default function App() {
             theme={theme}
             accent={accent}
             adj={adj}
+            backdropLayout={backdropLayout}
             onOpenInGraph={navigateToNode}
           />
         </div>

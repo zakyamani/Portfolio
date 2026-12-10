@@ -45,28 +45,20 @@ export function nodeRadius(node: GraphNode, degree: number): number {
 /** Lookup map id → node. */
 export const indexNodes = (nodes: GraphNode[]): Map<string, GraphNode> => new Map(nodes.map((n) => [n.id, n]));
 
-const CLUSTER_ORDER: ClusterType[] = ['education', 'experience', 'honors', 'skills', 'contact'];
+const CLUSTER_SEEDS: Record<Exclude<ClusterType, 'root'>, { x: number; y: number; angle: number }> = {
+  experience: { x: -260, y: -55, angle: Math.PI * 0.92 },
+  education: { x: -245, y: 65, angle: -Math.PI * 0.88 },
+  honors: { x: 0, y: -95, angle: -Math.PI * 0.5 },
+  contact: { x: 0, y: 95, angle: Math.PI * 0.5 },
+  skills: { x: 280, y: 0, angle: 0 },
+};
 
-/**
- * Creates a fresh, mutable copy of the graph for the force simulation, with seeded radial positions
- * (clusters around the root, leaves around their cluster). Seeding makes the layout settle quickly
- * and consistently instead of exploding from a random start. The root is pinned at the origin.
- */
-export function createGraphData(nodes: GraphNode[], links: GraphLink[]): { nodes: GraphNode[]; links: GraphLink[] } {
-  const copies = nodes.map((n) => ({ ...n }));
-  const angleOf = new Map<ClusterType, number>();
-  CLUSTER_ORDER.forEach((c, i) => angleOf.set(c, -Math.PI / 2 + (i * 2 * Math.PI) / CLUSTER_ORDER.length));
+/** Seeds wide landscape initial positions onto a mutable array of GraphNodes (supporting nested branches). */
+export function seedLandscapePositions(nodes: GraphNode[]): void {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
 
-  const leavesPerCluster = new Map<ClusterType, number>();
-  const leafIndex = new Map<string, number>();
-  for (const n of copies) {
-    if (n.kind !== 'leaf') continue;
-    const count = leavesPerCluster.get(n.cluster) ?? 0;
-    leafIndex.set(n.id, count);
-    leavesPerCluster.set(n.cluster, count + 1);
-  }
-
-  for (const n of copies) {
+  // 1) Position root and cluster hubs first
+  for (const n of nodes) {
     if (n.kind === 'root') {
       n.x = 0;
       n.y = 0;
@@ -74,21 +66,70 @@ export function createGraphData(nodes: GraphNode[], links: GraphLink[]): { nodes
       n.fy = 0;
       continue;
     }
-    const a = angleOf.get(n.cluster) ?? 0;
+    n.fx = undefined;
+    n.fy = undefined;
     if (n.kind === 'cluster') {
-      n.x = Math.cos(a) * 110;
-      n.y = Math.sin(a) * 110;
-    } else {
-      const total = leavesPerCluster.get(n.cluster) ?? 1;
-      const i = leafIndex.get(n.id) ?? 0;
-      const spread = Math.min(Math.PI * 0.9, 0.32 * total);
-      const la = a - spread / 2 + (total === 1 ? spread / 2 : (i * spread) / (total - 1));
-      const dist = 190 + (i % 2) * 28;
-      n.x = Math.cos(la) * dist;
-      n.y = Math.sin(la) * dist;
+      const seed = CLUSTER_SEEDS[n.cluster as Exclude<ClusterType, 'root'>];
+      n.x = seed.x;
+      n.y = seed.y;
     }
   }
 
+  // 2) Position direct children of clusters (including the 5 Tech Stack category branches)
+  const directByCluster = new Map<ClusterType, GraphNode[]>();
+  const nestedByParent = new Map<string, GraphNode[]>();
+  for (const n of nodes) {
+    if (n.kind !== 'leaf') continue;
+    if (n.parentId && n.parentId !== n.cluster) {
+      const list = nestedByParent.get(n.parentId) ?? [];
+      list.push(n);
+      nestedByParent.set(n.parentId, list);
+    } else {
+      const list = directByCluster.get(n.cluster) ?? [];
+      list.push(n);
+      directByCluster.set(n.cluster, list);
+    }
+  }
+
+  directByCluster.forEach((children, cluster) => {
+    const seed = CLUSTER_SEEDS[cluster as Exclude<ClusterType, 'root'>];
+    const total = children.length;
+    const spread = Math.min(Math.PI * 0.92, 0.34 * total);
+    children.forEach((n, i) => {
+      const la = seed.angle - spread / 2 + (total === 1 ? spread / 2 : (i * spread) / (total - 1));
+      const isBranchHub = nestedByParent.has(n.id);
+      const dist = isBranchHub ? 92 : 100 + (i % 3) * 26;
+      n.x = seed.x + Math.cos(la) * dist * (isBranchHub ? 1.25 : 1.55);
+      n.y = seed.y + Math.sin(la) * dist * (isBranchHub ? 0.95 : 0.68);
+    });
+  });
+
+  // 3) Position nested leaves fanning outward from their parent category node
+  nestedByParent.forEach((children, parentId) => {
+    const parent = byId.get(parentId);
+    const px = parent?.x ?? 280;
+    const py = parent?.y ?? 0;
+    const clusterSeed = parent ? CLUSTER_SEEDS[parent.cluster as Exclude<ClusterType, 'root'>] : CLUSTER_SEEDS.skills;
+    const baseAngle = Math.atan2(py - clusterSeed.y, px - clusterSeed.x);
+    const total = children.length;
+    const spread = Math.min(Math.PI * 0.8, 0.32 * total);
+    children.forEach((n, i) => {
+      const la = baseAngle - spread / 2 + (total === 1 ? spread / 2 : (i * spread) / (total - 1));
+      const dist = 62 + (i % 2) * 18;
+      n.x = px + Math.cos(la) * dist * 1.25;
+      n.y = py + Math.sin(la) * dist * 0.85;
+    });
+  });
+}
+
+/**
+ * Creates a fresh, mutable copy of the graph for the force simulation, with seeded landscape positions
+ * (clusters fanned horizontally around the root, leaves around their cluster). Seeding makes the default
+ * layout settle into a clean wide landscape ratio while still allowing users to freely drag nodes.
+ */
+export function createGraphData(nodes: GraphNode[], links: GraphLink[]): { nodes: GraphNode[]; links: GraphLink[] } {
+  const copies = nodes.map((n) => ({ ...n }));
+  seedLandscapePositions(copies);
   return { nodes: copies, links: links.map((l) => ({ ...l })) };
 }
 

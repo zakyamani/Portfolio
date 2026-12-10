@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown, ArrowLeftRight, Route, Sparkles, X } from 'lucide-react';
 import type { GraphNode, ThemeMode } from '../../types/graph';
-import { clusterMeta } from '../../data/profileMeta';
+import { clusterMeta, getNodeColor } from '../../data/profileMeta';
 import { groupByCluster, type AdjacencyList } from '../../utils/graphHelpers';
 import { findJourney } from '../../utils/shortestPath';
 
@@ -102,7 +102,7 @@ export default function PathFinderModal({
           onChange(e.target.value);
           setResult(null);
         }}
-        className="h-10 w-full truncate rounded-xl border border-zinc-300/90 bg-[#e4e6eb]/80 px-3 text-sm text-zinc-800 dark:border-white/10 dark:bg-zinc-800/70 dark:text-zinc-100"
+        className="h-10 w-full truncate rounded-xl border border-zinc-400/60 bg-[#d5d8df]/80 px-3 text-sm text-zinc-800 dark:border-white/10 dark:bg-zinc-800/70 dark:text-zinc-100"
       >
         {CLUSTER_ORDER.map((c) => (
           <optgroup key={c} label={clusterMeta[c].label}>
@@ -240,7 +240,7 @@ export default function PathFinderModal({
                       <ol className="space-y-0">
                         {result.path.map((id, i) => {
                           const n = byId.get(id)!;
-                          const color = clusterMeta[n.cluster].color[theme];
+                          const color = getNodeColor(n, theme);
                           const next = result.path![i + 1];
                           const rel = next ? adj.get(id)?.get(next) : undefined;
                           return (

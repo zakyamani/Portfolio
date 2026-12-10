@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Check,
-  Copy,
   Mail,
 } from 'lucide-react';
 import type { AccentTheme } from '../../data/accentThemes';
@@ -11,13 +10,15 @@ import { profile } from '../../data/profileMeta';
 import { TECH_STACK, TechLogo } from '../../data/techStack';
 import type { ClusterType, ThemeMode } from '../../types/graph';
 import { groupByCluster, type AdjacencyList } from '../../utils/graphHelpers';
-import { LinkedInIcon } from '../ui/BrandIcons';
+import type { BackdropLayout } from '../../utils/backdropLayout';
+import { DiscordIcon, GitHubIcon, InstagramIcon, LinkedInIcon, TikTokIcon, XIcon } from '../ui/BrandIcons';
 import InteractiveGraphBackdrop from './InteractiveGraphBackdrop';
 
 interface ClassicResumeViewProps {
   theme: ThemeMode;
   accent: AccentTheme;
   adj: AdjacencyList;
+  backdropLayout: BackdropLayout;
   /** Switch to the 2D graph view and focus a specific node. */
   onOpenInGraph: (id: string) => void;
 }
@@ -43,16 +44,19 @@ async function copyToClipboard(text: string): Promise<boolean> {
 function SpineVertex({ active }: { active: boolean }) {
   return (
     <span
+      data-spine-vertex=""
       aria-hidden="true"
-      className={`no-print absolute -left-[25px] top-[7px] flex h-3.5 w-3.5 items-center justify-center rounded-full border transition-all ${
+      className={`no-print group/vertex absolute -left-[25px] top-[7px] z-10 flex h-3.5 w-3.5 items-center justify-center rounded-full border transition-all duration-200 ${
         active
           ? 'scale-110 border-brand-500 bg-brand-500 shadow-[0_0_0_3px_rgb(var(--brand-500)/0.22)]'
-          : 'border-zinc-400/80 bg-[#e4e6eb] dark:border-zinc-700 dark:bg-[#090a0e]'
+          : 'border-zinc-400/80 bg-[#d5d8df] data-[passed=true]:border-brand-500 dark:border-zinc-700 dark:bg-[#090a0e] dark:data-[passed=true]:border-brand-400'
       }`}
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full transition-colors ${
-          active ? 'bg-white' : 'bg-zinc-400 dark:bg-zinc-600'
+        className={`h-1.5 w-1.5 rounded-full transition-colors duration-200 ${
+          active
+            ? 'bg-white'
+            : 'bg-zinc-400 group-data-[passed=true]/vertex:bg-brand-500 dark:bg-zinc-600 dark:group-data-[passed=true]/vertex:bg-brand-400'
         }`}
       />
     </span>
@@ -62,19 +66,14 @@ function SpineVertex({ active }: { active: boolean }) {
 /** Open section header modeled as a named subgraph cluster. */
 function SubgraphHeader({
   id,
-  index,
   title,
 }: {
   id: string;
-  index: string;
   title: string;
 }) {
   return (
-    <div className="mb-6 flex items-center gap-2.5 border-b border-zinc-300/65 pb-3 dark:border-white/[0.07]">
-      <span className="inline-flex h-5 items-center rounded border border-brand-500/30 bg-brand-500/10 px-1.5 font-mono text-[11px] font-semibold text-brand-700 dark:text-brand-400">
-        {index}
-      </span>
-      <h2 id={id} className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-900 dark:text-zinc-100">
+    <div className="mb-6 flex items-center border-b border-zinc-300/65 pb-3 dark:border-white/[0.07]">
+      <h2 id={id} className="text-lg font-bold uppercase tracking-[0.1em] text-brand-600 sm:text-xl dark:text-brand-400">
         {title}
       </h2>
     </div>
@@ -89,11 +88,18 @@ export default function ClassicResumeView({
   theme,
   accent,
   adj,
+  backdropLayout,
   onOpenInGraph,
 }: ClassicResumeViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const eduSpineRef = useRef<HTMLDivElement>(null);
+  const eduBarRef = useRef<HTMLSpanElement>(null);
+  const expSpineRef = useRef<HTMLDivElement>(null);
+  const expBarRef = useRef<HTMLSpanElement>(null);
+  const achSpineRef = useRef<HTMLUListElement>(null);
+  const achBarRef = useRef<HTMLLIElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [discordCopied, setDiscordCopied] = useState(false);
 
   const groups = useMemo(() => groupByCluster(graphNodes), []);
 
@@ -105,10 +111,64 @@ export default function ClassicResumeView({
   }, [hoveredId, adj]);
 
   useEffect(() => {
-    if (!copied) return;
-    const t = window.setTimeout(() => setCopied(false), 2000);
+    if (!discordCopied) return;
+    const t = window.setTimeout(() => setDiscordCopied(false), 2000);
     return () => window.clearTimeout(t);
-  }, [copied]);
+  }, [discordCopied]);
+
+  // Animate the theme-colored vertical spine fill on Education, Experience & Achievement as the user scrolls
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+
+    let rafId = 0;
+
+    const updateSpines = () => {
+      rafId = 0;
+      const scrollerRect = scroller.getBoundingClientRect();
+      const vh = scroller.clientHeight;
+      const remaining = Math.max(0, scroller.scrollHeight - vh - scroller.scrollTop);
+      const bottomBoost = remaining < vh * 0.35 ? 1 - remaining / Math.max(vh * 0.35, 1) : 0;
+      // Reading anchor starts around 60% of the viewport and smoothly reaches the bottom at page end
+      const anchorY = scrollerRect.top + vh * (0.6 + 0.4 * bottomBoost);
+
+      const pairs: Array<[HTMLElement | null, HTMLElement | null]> = [
+        [eduSpineRef.current, eduBarRef.current],
+        [expSpineRef.current, expBarRef.current],
+        [achSpineRef.current, achBarRef.current],
+      ];
+
+      for (const [container, bar] of pairs) {
+        if (!container || !bar) continue;
+        const rect = container.getBoundingClientRect();
+        const raw = (anchorY - rect.top) / Math.max(rect.height, 1);
+        const progress = Math.max(0, Math.min(1, raw));
+        bar.style.transform = `scaleY(${progress.toFixed(4)})`;
+
+        const fillBottomY = rect.top + rect.height * progress;
+        const vertices = container.querySelectorAll<HTMLElement>('[data-spine-vertex]');
+        vertices.forEach((v) => {
+          const vRect = v.getBoundingClientRect();
+          const vCenterY = vRect.top + vRect.height * 0.5;
+          v.dataset.passed = progress > 0.005 && vCenterY <= fillBottomY + 2 ? 'true' : 'false';
+        });
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateSpines);
+    };
+
+    scheduleUpdate();
+    scroller.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      scroller.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+    };
+  }, []);
 
   const scrollToNode = useCallback((id: string) => {
     const el = document.getElementById(`cv-node-${id}`);
@@ -131,6 +191,7 @@ export default function ClassicResumeView({
     <div ref={scrollRef} className="cv-grid-surface scrollbar-thin relative h-full w-full overflow-y-auto">
       {/* Living graph background: traveling accent node/edge signals + cursor-proximity edge bending */}
       <InteractiveGraphBackdrop
+        layout={backdropLayout}
         theme={theme}
         accent={accent}
         activeId={hoveredId}
@@ -219,7 +280,7 @@ export default function ClassicResumeView({
         <div className="w-full space-y-9 pt-5 print:space-y-6 print:pt-4">
             {/* ── 01. ABOUT ME ── */}
             <section aria-labelledby="sec-about">
-              <SubgraphHeader id="sec-about" index="01" title="About Me" />
+              <SubgraphHeader id="sec-about" title="About Me" />
               <p className="max-w-4xl text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
                 {profile.summary}
               </p>
@@ -227,9 +288,12 @@ export default function ClassicResumeView({
 
             {/* ── 02. EDUCATION ── */}
             <section aria-labelledby="sec-education">
-              <SubgraphHeader id="sec-education" index="02" title="Education" />
+              <SubgraphHeader id="sec-education" title="Education" />
 
-              <div className="relative ml-2 space-y-6 border-l border-zinc-300/80 pl-6 dark:border-white/10 print:ml-0 print:space-y-3 print:border-0 print:pl-0">
+              <div
+                ref={eduSpineRef}
+                className="relative ml-2 space-y-6 border-l border-zinc-400/45 pl-6 dark:border-white/10 print:ml-0 print:space-y-3 print:border-0 print:pl-0"
+              >
                 {education.map((node) => {
                   const active = hoveredId === node.id;
                   return (
@@ -287,14 +351,23 @@ export default function ClassicResumeView({
                     </article>
                   );
                 })}
+                <span
+                  ref={eduBarRef}
+                  aria-hidden="true"
+                  className="no-print pointer-events-none absolute -left-[1.5px] top-0 !mt-0 h-full w-[2px] origin-top rounded-full bg-brand-500 shadow-[0_0_8px_rgb(var(--brand-500)/0.5)] will-change-transform dark:bg-brand-400"
+                  style={{ transform: 'scaleY(0)' }}
+                />
               </div>
             </section>
 
             {/* ── 03. EXPERIENCE ── */}
             <section aria-labelledby="sec-experience">
-              <SubgraphHeader id="sec-experience" index="03" title="Experience" />
+              <SubgraphHeader id="sec-experience" title="Experience" />
 
-              <div className="relative ml-2 space-y-6 border-l border-zinc-300/80 pl-6 dark:border-white/10 print:ml-0 print:space-y-3 print:border-0 print:pl-0">
+              <div
+                ref={expSpineRef}
+                className="relative ml-2 space-y-6 border-l border-zinc-400/45 pl-6 dark:border-white/10 print:ml-0 print:space-y-3 print:border-0 print:pl-0"
+              >
                 {experience.map((node) => {
                   const active = hoveredId === node.id;
                   const orgTitle = node.organization ?? node.label;
@@ -352,14 +425,23 @@ export default function ClassicResumeView({
                     </article>
                   );
                 })}
+                <span
+                  ref={expBarRef}
+                  aria-hidden="true"
+                  className="no-print pointer-events-none absolute -left-[1.5px] top-0 !mt-0 h-full w-[2px] origin-top rounded-full bg-brand-500 shadow-[0_0_8px_rgb(var(--brand-500)/0.5)] will-change-transform dark:bg-brand-400"
+                  style={{ transform: 'scaleY(0)' }}
+                />
               </div>
             </section>
 
-            {/* ── 04. HONORS & AWARDS ── */}
+            {/* ── 04. ACHIEVEMENT ── */}
             <section aria-labelledby="sec-honors">
-              <SubgraphHeader id="sec-honors" index="04" title="Honors & Awards" />
+              <SubgraphHeader id="sec-honors" title="Achievement" />
 
-              <ul className="relative ml-2 space-y-1.5 border-l border-zinc-300/80 pl-6 dark:border-white/10 print:ml-0 print:space-y-1.5 print:border-0 print:pl-0">
+              <ul
+                ref={achSpineRef}
+                className="relative ml-2 space-y-1.5 border-l border-zinc-400/45 pl-6 dark:border-white/10 print:ml-0 print:space-y-1.5 print:border-0 print:pl-0"
+              >
                 {honors.map((node) => {
                   const active = hoveredId === node.id;
                   const topTier = ['icpc-2026', 'bakti-bca', 'osn-math', 'kmnr-19'].includes(node.id);
@@ -393,7 +475,7 @@ export default function ClassicResumeView({
                               className={`inline-flex items-center rounded border px-2 py-0.5 font-mono text-[11px] font-medium ${
                                 topTier
                                   ? 'border-brand-500/35 bg-brand-500/15 text-brand-700 dark:text-brand-300'
-                                  : 'border-zinc-300/85 bg-[#eceef2]/75 text-zinc-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300'
+                                  : 'border-zinc-300/85 bg-[#dfe2e8]/75 text-zinc-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300'
                               }`}
                             >
                               {node.subtitle}
@@ -413,12 +495,18 @@ export default function ClassicResumeView({
                     </li>
                   );
                 })}
+                <li
+                  ref={achBarRef}
+                  aria-hidden="true"
+                  className="no-print pointer-events-none absolute -left-[1.5px] top-0 !mt-0 h-full w-[2px] origin-top list-none rounded-full bg-brand-500 shadow-[0_0_8px_rgb(var(--brand-500)/0.5)] will-change-transform dark:bg-brand-400"
+                  style={{ transform: 'scaleY(0)' }}
+                />
               </ul>
             </section>
 
             {/* ── 05. TECH STACK ── */}
             <section aria-labelledby="sec-tech-stack">
-              <SubgraphHeader id="sec-tech-stack" index="05" title="Tech Stack" />
+              <SubgraphHeader id="sec-tech-stack" title="Tech Stack" />
 
               <div className="space-y-6">
                 {TECH_STACK.map((category) => (
@@ -435,7 +523,7 @@ export default function ClassicResumeView({
                         const baseClasses = `inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors ${
                           active
                             ? 'border-brand-500 bg-brand-500/15 font-semibold text-brand-700 dark:text-brand-300'
-                            : 'border-zinc-300/85 bg-[#eceef2]/75 text-zinc-800 hover:border-brand-500/45 dark:border-white/[0.09] dark:bg-white/[0.025] dark:text-zinc-200'
+                            : 'border-zinc-300/85 bg-[#dfe2e8]/75 text-zinc-800 hover:border-brand-500/45 dark:border-white/[0.09] dark:bg-white/[0.025] dark:text-zinc-200'
                         }`;
 
                         if (item.nodeId) {
@@ -471,7 +559,7 @@ export default function ClassicResumeView({
 
             {/* ── CONTACT ME ON ── */}
             <footer id="sec-contact" className="no-print border-t border-zinc-300/60 pt-8 dark:border-white/[0.06]">
-              <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500 dark:text-zinc-400">
+              <p className="mb-4 text-base font-bold uppercase tracking-[0.1em] text-brand-600 sm:text-lg dark:text-brand-400">
                 Contact me on
               </p>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -481,34 +569,101 @@ export default function ClassicResumeView({
                   rel="noopener noreferrer"
                   onMouseEnter={() => setHoveredId('linkedin')}
                   onMouseLeave={() => setHoveredId(null)}
-                  className="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-300/85 bg-[#eceef2]/75 px-3.5 text-xs font-medium text-zinc-800 transition-colors hover:border-brand-500/50 hover:text-brand-700 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200 dark:hover:border-brand-500/40 dark:hover:text-brand-400"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-300/85 bg-[#dfe2e8]/75 text-zinc-700 transition-colors hover:border-brand-500/50 hover:text-brand-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-brand-500/40 dark:hover:text-brand-400"
+                  aria-label="LinkedIn"
+                  title="LinkedIn"
                 >
-                  <LinkedInIcon className="h-3.5 w-3.5 text-brand-600 dark:text-brand-500" />
-                  <span>{profile.linkedin.label}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+                  <LinkedInIcon className="h-[18px] w-[18px]" />
                 </a>
 
-                <div
+                <a
+                  href={profile.github.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onMouseEnter={() => setHoveredId('contact-github')}
+                  onMouseLeave={() => setHoveredId(null)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-300/85 bg-[#dfe2e8]/75 text-zinc-700 transition-colors hover:border-brand-500/50 hover:text-brand-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-brand-500/40 dark:hover:text-brand-400"
+                  aria-label="GitHub"
+                  title="GitHub"
+                >
+                  <GitHubIcon className="h-[18px] w-[18px]" />
+                </a>
+
+                <a
+                  href={profile.instagram.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onMouseEnter={() => setHoveredId('instagram')}
+                  onMouseLeave={() => setHoveredId(null)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-300/85 bg-[#dfe2e8]/75 text-zinc-700 transition-colors hover:border-brand-500/50 hover:text-brand-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-brand-500/40 dark:hover:text-brand-400"
+                  aria-label="Instagram"
+                  title="Instagram"
+                >
+                  <InstagramIcon className="h-[18px] w-[18px]" />
+                </a>
+
+                <a
+                  href={profile.x.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onMouseEnter={() => setHoveredId('x')}
+                  onMouseLeave={() => setHoveredId(null)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-300/85 bg-[#dfe2e8]/75 text-zinc-700 transition-colors hover:border-brand-500/50 hover:text-brand-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-brand-500/40 dark:hover:text-brand-400"
+                  aria-label="X"
+                  title="X"
+                >
+                  <XIcon className="h-4 w-4" />
+                </a>
+
+                <a
+                  href={profile.tiktok.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onMouseEnter={() => setHoveredId('tiktok')}
+                  onMouseLeave={() => setHoveredId(null)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-300/85 bg-[#dfe2e8]/75 text-zinc-700 transition-colors hover:border-brand-500/50 hover:text-brand-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-brand-500/40 dark:hover:text-brand-400"
+                  aria-label="TikTok"
+                  title="TikTok"
+                >
+                  <TikTokIcon className="h-[18px] w-[18px]" />
+                </a>
+
+                <a
+                  href={`mailto:${profile.email}`}
                   onMouseEnter={() => setHoveredId('email')}
                   onMouseLeave={() => setHoveredId(null)}
-                  className="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-300/85 bg-[#eceef2]/75 pl-3.5 pr-2 font-mono text-xs text-zinc-800 transition-colors hover:border-zinc-400 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-200 dark:hover:border-white/20"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-300/85 bg-[#dfe2e8]/75 text-zinc-700 transition-colors hover:border-brand-500/50 hover:text-brand-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-brand-500/40 dark:hover:text-brand-400"
+                  aria-label="Send email"
+                  title={`Email (${profile.email})`}
                 >
-                  <Mail className="h-3.5 w-3.5 shrink-0 text-brand-600 dark:text-brand-500" aria-hidden="true" />
-                  <a href={`mailto:${profile.email}`} className="hover:underline">
-                    {profile.email}
-                  </a>
-                  <button
-                    type="button"
-                    onClick={async () => setCopied(await copyToClipboard(profile.email))}
-                    className="inline-flex items-center gap-1 rounded bg-zinc-300/60 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700 transition-colors hover:bg-brand-500/15 hover:text-brand-700 dark:bg-white/[0.08] dark:text-zinc-300 dark:hover:text-brand-300"
-                    aria-label="Copy email address"
-                    title="Click to copy email"
-                  >
-                    {copied ? <Check className="h-3 w-3 text-brand-600 dark:text-brand-500" /> : <Copy className="h-3 w-3" />}
-                    {copied ? 'Copied' : 'Copy'}
-                  </button>
-                </div>
+                  <Mail className="h-[18px] w-[18px]" aria-hidden="true" />
+                </a>
+
+                <button
+                  type="button"
+                  onMouseEnter={() => setHoveredId('discord')}
+                  onMouseLeave={() => setHoveredId(null)}
+                  onClick={async () => {
+                    if (await copyToClipboard(profile.discord.username)) setDiscordCopied(true);
+                  }}
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
+                    discordCopied
+                      ? 'border-brand-500 bg-brand-500/15 text-brand-600 dark:text-brand-400'
+                      : 'border-zinc-300/85 bg-[#dfe2e8]/75 text-zinc-700 hover:border-brand-500/50 hover:text-brand-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:border-brand-500/40 dark:hover:text-brand-400'
+                  }`}
+                  aria-label="Copy Discord username"
+                  title={discordCopied ? 'Discord copied!' : `Copy Discord (${profile.discord.username})`}
+                >
+                  {discordCopied ? (
+                    <Check className="h-[18px] w-[18px]" aria-hidden="true" />
+                  ) : (
+                    <DiscordIcon className="h-[18px] w-[18px]" />
+                  )}
+                </button>
               </div>
+              <span className="sr-only" aria-live="polite">
+                {discordCopied ? 'Discord username copied to clipboard' : ''}
+              </span>
             </footer>
         </div>
       </main>

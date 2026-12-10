@@ -23,7 +23,7 @@ const SECTION_SHORTCUTS = [
   { id: 'sec-about', label: 'About' },
   { id: 'sec-education', label: 'Education' },
   { id: 'sec-experience', label: 'Experience' },
-  { id: 'sec-honors', label: 'Honors' },
+  { id: 'sec-honors', label: 'Achievement' },
   { id: 'sec-tech-stack', label: 'Tech Stack' },
   { id: 'sec-contact', label: 'Contact' },
 ] as const;
@@ -150,7 +150,7 @@ export default function TopNavbar({
         >
           <Palette className="h-4 w-4" aria-hidden="true" />
           <span
-            className="absolute bottom-1.5 right-1.5 h-2 w-2 rounded-full ring-1 ring-[#e4e6eb] dark:ring-[#090a0e]"
+            className="absolute bottom-1.5 right-1.5 h-2 w-2 rounded-full ring-1 ring-[#d5d8df] dark:ring-[#090a0e]"
             style={{ backgroundColor: activeAccentConfig.swatch }}
             aria-hidden="true"
           />
@@ -221,7 +221,7 @@ export default function TopNavbar({
 
   if (docked) {
     return (
-      <header className="no-print fixed inset-x-0 top-0 z-30 h-14 border-b border-zinc-300/55 bg-[#e4e6eb]/80 backdrop-blur-md dark:border-white/[0.06] dark:bg-[#090a0e]/80">
+      <header className="no-print fixed inset-x-0 top-0 z-30 h-14 border-b border-zinc-400/40 bg-[#d5d8df]/80 backdrop-blur-md dark:border-white/[0.06] dark:bg-[#090a0e]/80">
         <div className="grid h-full w-full grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:px-8 lg:px-10">
           <div className="min-w-0 justify-self-start">{sectionLinks}</div>
           <div className="justify-self-center">{searchBar}</div>

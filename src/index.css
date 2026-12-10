@@ -90,7 +90,7 @@
   }
 
   body {
-    @apply bg-[#e4e6eb] font-sans text-zinc-900 antialiased dark:bg-[#090a0e] dark:text-zinc-100;
+    @apply bg-[#d5d8df] font-sans text-zinc-900 antialiased dark:bg-[#090a0e] dark:text-zinc-100;
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
   }
@@ -107,12 +107,12 @@
 @layer components {
   /* Crisp architectural surface used by HUD & overlays (matte low-glare gray in Light Mode) */
   .glass {
-    @apply border border-zinc-300/85 bg-[#eceef2]/85 shadow-[0_4px_20px_rgba(15,23,42,0.06)] backdrop-blur-xl
+    @apply border border-zinc-400/45 bg-[#dfe2e8]/85 shadow-[0_4px_20px_rgba(15,23,42,0.08)] backdrop-blur-xl
       dark:border-white/[0.08] dark:bg-zinc-950/75 dark:shadow-glass;
   }
 
   .glass-strong {
-    @apply border border-zinc-300/90 bg-[#eceef2]/95 shadow-[0_12px_40px_rgba(15,23,42,0.12)] backdrop-blur-2xl
+    @apply border border-zinc-400/50 bg-[#dfe2e8]/95 shadow-[0_12px_40px_rgba(15,23,42,0.14)] backdrop-blur-2xl
       dark:border-white/[0.09] dark:bg-[#0d0f14]/95 dark:shadow-[0_16px_48px_rgba(0,0,0,0.6)];
   }
 
@@ -128,13 +128,13 @@
   }
 
   .kbd {
-    @apply inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded border border-zinc-300 bg-zinc-200/70
-      px-1 font-mono text-[10px] font-medium text-zinc-600 dark:border-white/15 dark:bg-white/[0.04] dark:text-zinc-400;
+    @apply inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded border border-zinc-400/60 bg-zinc-300/70
+      px-1 font-mono text-[10px] font-medium text-zinc-700 dark:border-white/15 dark:bg-white/[0.04] dark:text-zinc-400;
   }
 
   /* 2D Force Graph Canvas backdrop: low-glare matte stone gray in Light Mode, obsidian in Dark Mode */
   .graph-surface {
-    background-color: #e4e6eb;
+    background-color: #d5d8df;
     background-image:
       radial-gradient(circle at 50% 45%, rgb(var(--brand-600) / 0.055), transparent 58%),
       radial-gradient(rgba(24, 24, 27, 0.08) 1px, transparent 1px);
@@ -152,7 +152,7 @@
 
   /* Base surface for Classic CV (sits behind the ambient canvas graph wallpaper) */
   .cv-grid-surface {
-    background-color: #e4e6eb;
+    background-color: #d5d8df;
   }
 
   .dark .cv-grid-surface {

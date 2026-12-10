@@ -4,14 +4,15 @@ import type { ThemeMode } from '../../types/graph';
 import {
   BACKDROP_RGB,
   BACKDROP_STYLE,
-  getBackdropLayout,
   projectBackdropNodes,
   wobbleX,
   wobbleY,
+  type BackdropLayout,
 } from '../../utils/backdropLayout';
 import { useWindowSize } from '../../hooks/useWindowSize';
 
 interface InteractiveGraphBackdropProps {
+  layout: BackdropLayout;
   theme: ThemeMode;
   accent: AccentTheme;
   activeId: string | null;
@@ -59,6 +60,7 @@ function bezierPoint(
  * 3. Elastic spring-damped Bezier bending when the cursor approaches any edge.
  */
 export default function InteractiveGraphBackdrop({
+  layout,
   theme,
   accent,
   activeId,
@@ -76,7 +78,6 @@ export default function InteractiveGraphBackdrop({
   const activeNeighborsRef = useRef(activeNeighbors);
   activeNeighborsRef.current = activeNeighbors;
 
-  const layout = useMemo(() => getBackdropLayout(), []);
   const projected = useMemo(() => projectBackdropNodes(layout, width, height), [layout, width, height]);
   const projectedRef = useRef(projected);
   projectedRef.current = projected;
@@ -93,7 +94,7 @@ export default function InteractiveGraphBackdrop({
     const springs: EdgeSpring[] = edges.map(() => ({ bx: 0, by: 0, vx: 0, vy: 0, ctrlT: 0.5, lastSign: 1 }));
     const nodeEnergy = new Float32Array(nodeCount);
 
-    const seedIds = ['zaky-amani', 'itb', 'mathematics', 'competitive-programming', 'icpc-2026', 'alkausar'];
+    const seedIds = ['zaky-amani', 'itb', 'tech-languages', 'tech-frontend', 'icpc-2026', 'alkausar'];
     const walkers: OrangeWalker[] = seedIds.map((id, i) => {
       const startIdx = idxById.get(id) ?? i % nodeCount;
       return {
