@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Calendar, Check, ChevronRight, ExternalLink, Mail, MapPin, Route, X } from 'lucide-react';
+import { Calendar, Check, ChevronLeft, ChevronRight, ExternalLink, Mail, MapPin, Route, X } from 'lucide-react';
 import type { GraphNode, LinkType, ThemeMode } from '../../types/graph';
 import { clusterMeta, getNodeColor, profile } from '../../data/profileMeta';
 import { findTechItem, TechLogo } from '../../data/techStack';
@@ -175,6 +175,18 @@ export default function NodeDetailDrawer({
   onHoverNode,
 }: NodeDetailDrawerProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const [photoIdx, setPhotoIdx] = useState(0);
+
+  const photos = useMemo(() => {
+    if (!node) return [];
+    if (node.gallery && node.gallery.length > 0) return node.gallery;
+    if (node.image) return [{ src: node.image }];
+    return [];
+  }, [node]);
+
+  useEffect(() => {
+    setPhotoIdx(0);
+  }, [node?.id]);
 
   const connections = useMemo(() => {
     if (!node) return { parents: [], children: [], cross: [] } as Record<string, { n: GraphNode; type: LinkType }[]>;
@@ -281,6 +293,41 @@ export default function NodeDetailDrawer({
               </button>
             </div>
 
+            {photos.length > 0 && photos[photoIdx] && (
+              <div className="relative mt-3 overflow-hidden rounded-xl border border-slate-200/80 bg-zinc-950/90 dark:border-white/10">
+                <img
+                  src={`${import.meta.env.BASE_URL}${encodeURI(photos[photoIdx].src)}`}
+                  alt={photos[photoIdx].caption ?? `${node.label} photo ${photoIdx + 1}`}
+                  className={`aspect-[16/9] w-full object-cover ${
+                    node.cluster === 'projects' ? 'object-top' : 'object-center'
+                  }`}
+                />
+                {photos.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setPhotoIdx((i) => (i - 1 + photos.length) % photos.length)}
+                      className="absolute left-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white backdrop-blur-md transition-colors hover:bg-black/80"
+                      aria-label="Previous photo"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPhotoIdx((i) => (i + 1) % photos.length)}
+                      className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white backdrop-blur-md transition-colors hover:bg-black/80"
+                      aria-label="Next photo"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                    <span className="absolute bottom-2 right-2 rounded-full border border-white/15 bg-black/65 px-2 py-0.5 font-mono text-[10px] font-medium text-zinc-100 backdrop-blur-md">
+                      {photoIdx + 1} / {photos.length}
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
+
             <h2
               ref={headingRef}
               tabIndex={-1}
@@ -322,16 +369,6 @@ export default function NodeDetailDrawer({
 
           {/* Body */}
           <div className="scrollbar-thin flex-1 overflow-y-auto border-t border-slate-200/70 px-5 pb-6 pt-4 sm:px-6 dark:border-white/10">
-            {node.image && (
-              <div className="mb-4 overflow-hidden rounded-xl border border-slate-200/80 bg-zinc-950/90 dark:border-white/10">
-                <img
-                  src={`${import.meta.env.BASE_URL}${node.image}`}
-                  alt={`${node.label} preview`}
-                  className="aspect-[16/9] w-full object-cover object-top"
-                />
-              </div>
-            )}
-
             {node.description && node.description.length > 0 && (
               <ul className="space-y-2">
                 {node.description.map((d) => (

@@ -4,6 +4,7 @@ import {
   siCss,
   siDocker,
   siExpress,
+  siFastapi,
   siFigma,
   siGit,
   siGithub,
@@ -94,6 +95,7 @@ export const TECH_STACK: TechCategory[] = [
 
 /** Additional tech items with logos used in project cards/modals without altering the main Tech Stack section. */
 const EXTRA_TECH_ITEMS: TechItem[] = [
+  { name: 'FastAPI', icon: siFastapi, color: { dark: '#00C7B7', light: '#009688' } },
   { name: 'Vercel', icon: siVercel },
   { name: 'SnapDeploy', customIcon: 'snapdeploy', color: { dark: '#38BDF8', light: '#0284C7' } },
 ];

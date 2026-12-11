@@ -39,7 +39,7 @@ const crossLinks: GraphLink[] = [
   ),
 
   // High-school era achievements (2023–2024, during Jul 2022 – May 2025)
-  ...connect('alkausar', ['osn-math', 'logika-ui', 'kmnr-19'], 'SMAS Insan Cendekia Al Kausar'),
+  ...connect('alkausar', ['osn-math', 'kmnr-19'], 'SMAS Insan Cendekia Al Kausar'),
 
   // Web & Fullstack Tech Stack relationships
   ...connect('typescript', ['javascript', 'react', 'nextjs', 'vite', 'nodejs'], 'TypeScript'),

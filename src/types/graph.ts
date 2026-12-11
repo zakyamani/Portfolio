@@ -41,7 +41,7 @@ export interface GraphNode {
   techStack?: string[];
   /** Optional preview image path relative to Vite's BASE_URL (e.g. `projects/kenaliwajahmu.jpg`). */
   image?: string;
-  /** Optional gallery images for project detail modal (paths relative to Vite's BASE_URL). */
+  /** Optional gallery images for detail modal / drawer (paths relative to Vite's BASE_URL). */
   gallery?: { src: string; caption?: string }[];
   /** Optional external link (e.g. LinkedIn or live project URL). */
   url?: string;
