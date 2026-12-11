@@ -10,9 +10,7 @@ export const profile = {
   headline: 'Informatics Engineering Student @ ITB | Competitive Programmer & Math Enthusiast',
   status: 'Informatics Engineering @ ITB • GPA 3.90',
   summary:
-    'Undergraduate Informatics Engineering student at Institut Teknologi Bandung (GPA 3.90/4.00) focused on ' +
-    'competitive programming, algorithmic problem setting, and mathematics education. ICPC Asia Jakarta 2026 Regional ' +
-    'Finalist (7th Nationally) and Bakti BCA Scholarship Awardee.',
+    'an Informatics Engineering student at ITB who is most at home tackling mathematical logic, algorithmic puzzles, and efficient code. To me, programming isn’t just about getting an app to run. It’s about understanding how systems work from the ground up, whether I’m building a backend for a hackathon project, working on kernel-level memory management, or solving problems in competitive programming. Between classes and coding, I also enjoy teaching as a math tutor and running regularly to stay sharp.',
   email: 'mzakyrice@gmail.com',
   linkedin: {
     label: 'linkedin.com/in/zaky-amani',
@@ -21,6 +19,10 @@ export const profile = {
   github: {
     label: 'github.com/zakyamani',
     url: 'https://github.com/zakyamani',
+  },
+  codeforces: {
+    label: 'zakyamanii',
+    url: 'https://codeforces.com/profile/zakyamanii',
   },
   instagram: {
     label: '@mzakyamani',
@@ -72,6 +74,12 @@ export const clusterMeta: Record<ClusterType, ClusterMeta> = {
     shortLabel: 'Experience',
     tagline: 'Roles & Teaching',
     color: { dark: '#fb923c', light: '#c2410c' },
+  },
+  projects: {
+    label: "What I've Built",
+    shortLabel: 'Projects',
+    tagline: 'Featured Works',
+    color: { dark: '#c084fc', light: '#9333ea' },
   },
   honors: {
     label: 'Achievement',

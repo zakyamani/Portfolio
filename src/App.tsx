@@ -32,32 +32,48 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
+const BASE_PATH = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+function getViewFromLocation(): ViewMode {
+  if (typeof window === 'undefined') return 'classic';
+  const raw = window.location.pathname.replace(/\/+$/, '');
+  const rel = BASE_PATH && raw.startsWith(BASE_PATH) ? raw.slice(BASE_PATH.length) : raw;
+  return rel === '/graph' ? 'graph' : 'classic';
+}
+
+function getPathForView(v: ViewMode): string {
+  return v === 'graph' ? `${BASE_PATH}/graph` : `${BASE_PATH}/`;
+}
+
 export default function App() {
   const { theme, toggleTheme, accent, setAccent } = useTheme();
   const { width, height } = useWindowSize();
   const isMobile = isMobileWidth(width);
   const reducedMotion = useReducedMotion();
 
-  const [view, setView] = useState<ViewMode>('classic');
+  const [view, setView] = useState<ViewMode>(() => getViewFromLocation());
   const [filter, setFilter] = useState<ClusterFilter>('all');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pathFinderOpen, setPathFinderOpen] = useState(false);
   const [pathFinderSource, setPathFinderSource] = useState<string | null>(null);
   const pendingPathSwitchRef = useRef(false);
 
-  // BFS loading screen: plays on initial page load and whenever switching between Classic CV & Graph
+  // BFS loading screen: plays on initial page load and whenever switching between Home (/) & Graph (/graph)
   const [loader, setLoader] = useState<{
     active: boolean;
     runId: number;
     mode: 'initial' | 'switch';
     fromView: ViewMode;
     targetView: ViewMode;
-  }>({
-    active: true,
-    runId: 1,
-    mode: 'initial',
-    fromView: 'classic',
-    targetView: 'classic',
+  }>(() => {
+    const initial = getViewFromLocation();
+    return {
+      active: true,
+      runId: 1,
+      mode: 'initial',
+      fromView: initial,
+      targetView: initial,
+    };
   });
   const pendingSwitchRef = useRef<{ nextView: ViewMode; afterMount?: () => void } | null>(null);
 
@@ -101,9 +117,9 @@ export default function App() {
     }
   }, []);
 
-  /** Transitions to another page/view with a smooth zoom-in into the BFS loading screen, then zoom-out. */
+  /** Transitions to another page/route (/ or /graph) with a smooth zoom-in into the BFS loading screen, then zoom-out. */
   const switchView = useCallback(
-    (nextView: ViewMode, afterMount?: () => void) => {
+    (nextView: ViewMode, afterMount?: () => void, pushHistory = true) => {
       if (nextView === view) {
         afterMount?.();
         return;
@@ -111,6 +127,12 @@ export default function App() {
       // Capture exact live node positions right before leaving Graph Mode
       if (view === 'graph') {
         syncBackdropLayout();
+      }
+      if (pushHistory && typeof window !== 'undefined') {
+        const nextUrl = getPathForView(nextView);
+        if (window.location.pathname !== nextUrl) {
+          window.history.pushState({ view: nextView }, '', nextUrl);
+        }
       }
       pendingSwitchRef.current = { nextView, afterMount };
       setLoader((prev) => ({
@@ -123,6 +145,20 @@ export default function App() {
     },
     [view, syncBackdropLayout],
   );
+
+  // Keep page title and browser Back/Forward navigation synced with / and /graph routes.
+  useEffect(() => {
+    document.title = view === 'graph' ? `Graph — ${profile.name}` : `${profile.name} — Portfolio`;
+  }, [view]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = getViewFromLocation();
+      switchView(next, undefined, false);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [switchView]);
 
   const handleLoaderComplete = useCallback(() => {
     flushPendingSwitch();
@@ -145,20 +181,6 @@ export default function App() {
       }
     },
     [nodeById, filter, view, setSelectedId, switchView],
-  );
-
-  const navigateToSection = useCallback(
-    (sectionId: string) => {
-      const scroll = () => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      };
-      if (view !== 'classic') {
-        switchView('classic', scroll);
-      } else {
-        scroll();
-      }
-    },
-    [view, switchView],
   );
 
   const openPathFinderFrom = useCallback((fromId?: string) => {
@@ -255,12 +277,10 @@ export default function App() {
       <TopNavbar
         view={view}
         onViewChange={(v) => switchView(v)}
-        onNavigateSection={navigateToSection}
         theme={theme}
         onToggleTheme={toggleTheme}
         accent={accent}
         onAccentChange={setAccent}
-        onOpenSearch={() => setPaletteOpen(true)}
       />
 
       {view === 'graph' ? (

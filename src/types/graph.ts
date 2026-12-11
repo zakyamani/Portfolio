@@ -2,8 +2,8 @@
  * Core type definitions for the portfolio knowledge graph.
  */
 
-/** The five main categories, plus the special root cluster. */
-export type ClusterType = 'root' | 'education' | 'experience' | 'honors' | 'skills' | 'contact';
+/** The six main categories, plus the special root cluster. */
+export type ClusterType = 'root' | 'education' | 'experience' | 'projects' | 'honors' | 'skills' | 'contact';
 
 /** Hierarchy level of a node inside the graph. */
 export type NodeKind = 'root' | 'cluster' | 'leaf';
@@ -24,6 +24,8 @@ export interface GraphNode {
   parentId?: string;
   /** Role, award, or one-line headline shown below the title. */
   subtitle?: string;
+  /** Optional explicit role (e.g. `Backend and DevOps` for project cards/details). */
+  role?: string;
   /** Organisation / institution related to the node. */
   organization?: string;
   /** Human readable period, e.g. `August 2025 – Present`. */
@@ -33,7 +35,15 @@ export interface GraphNode {
   description?: string[];
   /** Extra search keywords for the command palette. */
   keywords?: string[];
-  /** Optional external link (e.g. LinkedIn). */
+  /** Optional tech/topic tags (e.g. for project cards). */
+  tags?: string[];
+  /** Optional tech stack identifiers/names resolved against TECH_STACK to render brand logos. */
+  techStack?: string[];
+  /** Optional preview image path relative to Vite's BASE_URL (e.g. `projects/kenaliwajahmu.jpg`). */
+  image?: string;
+  /** Optional gallery images for project detail modal (paths relative to Vite's BASE_URL). */
+  gallery?: { src: string; caption?: string }[];
+  /** Optional external link (e.g. LinkedIn or live project URL). */
   url?: string;
 
   // ---- Runtime fields injected by the force simulation ----

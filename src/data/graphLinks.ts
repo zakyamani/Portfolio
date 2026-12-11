@@ -22,7 +22,8 @@ const connect = (from: string, targets: string[], label?: string): GraphLink[] =
 
 const crossLinks: GraphLink[] = [
   // C++ is the language used in contests & CP staff work
-  ...connect('cpp', ['icpc-2026', 'inc-2026', 'arkavidia-11', 'itb-ct', 'c-lang'], 'C++'),
+  ...connect('cpp', ['icpc-2026', 'inc-2026', 'arkavidia-11', 'itb-ct', 'c-lang', 'codeforces'], 'C++'),
+  ...connect('codeforces', ['icpc-2026', 'inc-2026'], 'Competitive Programming'),
 
   // Python, Git & GitHub ↔ hackathon and campus
   ...connect('python', ['borneo-hack', 'itb'], 'Python'),
@@ -30,10 +31,10 @@ const crossLinks: GraphLink[] = [
   ...connect('git', ['itb'], 'Git'),
   ...connect('latex', ['itb', 'impact-itb', 'itb-ct'], 'LaTeX'),
 
-  // ITB ↔ scholarship, GPA, campus organisations & coursework languages
+  // ITB ↔ scholarship, campus organisations & coursework languages
   ...connect(
     'itb',
-    ['bakti-bca', 'gpa', 'arkavidia-11', 'impact-itb', 'bpa-steik', 'c-lang', 'java', 'haskell'],
+    ['bakti-bca', 'arkavidia-11', 'impact-itb', 'bpa-steik', 'c-lang', 'java', 'haskell'],
     'Institut Teknologi Bandung',
   ),
 
@@ -48,6 +49,10 @@ const crossLinks: GraphLink[] = [
   ...connect('nodejs', ['expressjs', 'docker'], 'Node.js'),
   ...connect('postgresql', ['neondb', 'supabase', 'expressjs', 'docker'], 'PostgreSQL'),
   ...connect('nextjs', ['supabase', 'neondb'], 'Next.js'),
+
+  // Projects ↔ Tech Stack & Campus
+  ...connect('kenali-wajahmu', ['react', 'typescript', 'vite', 'tailwindcss', 'python', 'docker', 'itb'], 'KenaliWajahmu!'),
+  ...connect('personal-web', ['react', 'typescript', 'vite', 'tailwindcss', 'github'], 'Personal Web Portfolio'),
 ];
 
 export const graphLinks: GraphLink[] = [...hierarchyLinks, ...crossLinks];

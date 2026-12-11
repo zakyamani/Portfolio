@@ -1,5 +1,5 @@
 import type { SVGProps } from 'react';
-import { siDiscord, siGithub, siInstagram, siTiktok, siX } from 'simple-icons';
+import { siCodeforces, siDiscord, siGithub, siInstagram, siTiktok, siX } from 'simple-icons';
 
 /** LinkedIn brand glyph (Lucide no longer ships brand icons). */
 export function LinkedInIcon(props: SVGProps<SVGSVGElement>) {
@@ -15,6 +15,15 @@ export function GitHubIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="1em" height="1em" {...props}>
       <path d={siGithub.path} />
+    </svg>
+  );
+}
+
+/** Codeforces brand glyph. */
+export function CodeforcesIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="1em" height="1em" {...props}>
+      <path d={siCodeforces.path} />
     </svg>
   );
 }

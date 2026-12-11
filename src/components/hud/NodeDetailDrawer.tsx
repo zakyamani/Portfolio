@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Calendar, Check, ChevronRight, Mail, MapPin, Route, X } from 'lucide-react';
+import { Calendar, Check, ChevronRight, ExternalLink, Mail, MapPin, Route, X } from 'lucide-react';
 import type { GraphNode, LinkType, ThemeMode } from '../../types/graph';
 import { clusterMeta, getNodeColor, profile } from '../../data/profileMeta';
+import { findTechItem, TechLogo } from '../../data/techStack';
 import type { AdjacencyList } from '../../utils/graphHelpers';
 import { ClusterIcon } from '../ui/ClusterIcon';
-import { DiscordIcon, GitHubIcon, InstagramIcon, LinkedInIcon, TikTokIcon, XIcon } from '../ui/BrandIcons';
+import { CodeforcesIcon, DiscordIcon, GitHubIcon, InstagramIcon, LinkedInIcon, TikTokIcon, XIcon } from '../ui/BrandIcons';
 
 interface NodeDetailDrawerProps {
   node: GraphNode | null;
@@ -73,6 +74,17 @@ function ContactCard() {
           title="GitHub"
         >
           <GitHubIcon className="h-[18px] w-[18px]" />
+        </a>
+
+        <a
+          href={profile.codeforces.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={iconBtnClass}
+          aria-label="Codeforces"
+          title="Codeforces"
+        >
+          <CodeforcesIcon className="h-[18px] w-[18px]" />
         </a>
 
         <a
@@ -281,6 +293,11 @@ export default function NodeDetailDrawer({
                 {node.subtitle}
               </p>
             )}
+            {node.role && (
+              <p className="relative mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                Role: {node.role}
+              </p>
+            )}
             {node.organization && node.organization !== node.label && (
               <p className="relative mt-0.5 text-sm text-slate-600 dark:text-slate-300">{node.organization}</p>
             )}
@@ -305,6 +322,16 @@ export default function NodeDetailDrawer({
 
           {/* Body */}
           <div className="scrollbar-thin flex-1 overflow-y-auto border-t border-slate-200/70 px-5 pb-6 pt-4 sm:px-6 dark:border-white/10">
+            {node.image && (
+              <div className="mb-4 overflow-hidden rounded-xl border border-slate-200/80 bg-zinc-950/90 dark:border-white/10">
+                <img
+                  src={`${import.meta.env.BASE_URL}${node.image}`}
+                  alt={`${node.label} preview`}
+                  className="aspect-[16/9] w-full object-cover object-top"
+                />
+              </div>
+            )}
+
             {node.description && node.description.length > 0 && (
               <ul className="space-y-2">
                 {node.description.map((d) => (
@@ -314,6 +341,40 @@ export default function NodeDetailDrawer({
                   </li>
                 ))}
               </ul>
+            )}
+
+            {node.techStack && node.techStack.length > 0 && (
+              <section className="mt-4">
+                <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Tech Stack
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {node.techStack.map((techName) => {
+                    const item = findTechItem(techName);
+                    return (
+                      <span
+                        key={techName}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white/60 px-2.5 py-1 font-mono text-[11px] font-medium text-slate-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200"
+                      >
+                        {item && <TechLogo item={item} theme={theme} className="h-3.5 w-3.5 shrink-0" />}
+                        <span>{item?.name ?? techName}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {node.url && node.cluster !== 'contact' && (
+              <a
+                href={node.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand-500/35 bg-brand-500/12 px-3.5 py-2.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-500/20 dark:border-brand-400/35 dark:text-brand-300 dark:hover:bg-brand-500/25"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                Visit Live Project
+              </a>
             )}
 
             {showContact && (

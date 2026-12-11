@@ -48,7 +48,8 @@ export const indexNodes = (nodes: GraphNode[]): Map<string, GraphNode> => new Ma
 const CLUSTER_SEEDS: Record<Exclude<ClusterType, 'root'>, { x: number; y: number; angle: number }> = {
   experience: { x: -260, y: -55, angle: Math.PI * 0.92 },
   education: { x: -245, y: 65, angle: -Math.PI * 0.88 },
-  honors: { x: 0, y: -95, angle: -Math.PI * 0.5 },
+  honors: { x: -30, y: -105, angle: -Math.PI * 0.55 },
+  projects: { x: 165, y: -95, angle: -Math.PI * 0.28 },
   contact: { x: 0, y: 95, angle: Math.PI * 0.5 },
   skills: { x: 280, y: 0, angle: 0 },
 };
@@ -139,6 +140,7 @@ export function groupByCluster(nodes: GraphNode[]): Record<ClusterType, GraphNod
     root: [],
     education: [],
     experience: [],
+    projects: [],
     honors: [],
     skills: [],
     contact: [],

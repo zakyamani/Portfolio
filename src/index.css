@@ -90,9 +90,15 @@
   }
 
   body {
-    @apply bg-[#d5d8df] font-sans text-zinc-900 antialiased dark:bg-[#090a0e] dark:text-zinc-100;
+    @apply bg-[#d5d8df] text-zinc-900 antialiased dark:bg-[#090a0e] dark:text-zinc-100;
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2 {
+    font-family: 'Space Grotesk', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   }
 
   :focus-visible {

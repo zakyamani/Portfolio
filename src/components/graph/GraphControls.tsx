@@ -22,12 +22,13 @@ const FILTERS: { value: ClusterFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'education', label: clusterMeta.education.shortLabel },
   { value: 'experience', label: clusterMeta.experience.shortLabel },
+  { value: 'projects', label: clusterMeta.projects.shortLabel },
   { value: 'honors', label: clusterMeta.honors.shortLabel },
   { value: 'skills', label: clusterMeta.skills.shortLabel },
   { value: 'contact', label: clusterMeta.contact.shortLabel },
 ];
 
-/** Bottom-left HUD: collapsible cluster filter dropdown, zoom/reset controls, and Path Finder entry point. */
+/** Bottom HUD: cluster filter dropdown on the left; camera controls & Path Finder on the right. */
 export default function GraphControls({
   filter,
   onFilterChange,
@@ -66,7 +67,7 @@ export default function GraphControls({
   const currentColor = colorOf(currentFilter.value);
 
   return (
-    <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center gap-2 sm:bottom-5 sm:left-5 sm:right-auto">
+    <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 sm:bottom-5 sm:left-5 sm:right-5">
       {/* Collapsible cluster filter button + upward menu */}
       <div ref={filterRef} className="pointer-events-auto relative">
         {filterOpen && (
@@ -139,8 +140,8 @@ export default function GraphControls({
         </button>
       </div>
 
-      {/* Camera & tools */}
-      <div className="pointer-events-auto flex items-center gap-2">
+      {/* Camera & tools (right-aligned) */}
+      <div className="pointer-events-auto ml-auto flex items-center gap-2">
         <div className="glass flex items-center gap-0.5 rounded-2xl p-1" role="group" aria-label="Camera controls">
           <button type="button" className="hud-icon-btn" onClick={onZoomIn} aria-label="Zoom in" title="Zoom in (+)">
             <ZoomIn className="h-4 w-4" />

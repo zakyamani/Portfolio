@@ -1,11 +1,12 @@
 import type { ComponentType } from 'react';
-import { Briefcase, CircleUser, CodeXml, GraduationCap, Mail, Trophy, type LucideProps } from 'lucide-react';
+import { Briefcase, CircleUser, CodeXml, FolderGit2, GraduationCap, Mail, Trophy, type LucideProps } from 'lucide-react';
 import type { ClusterType } from '../../types/graph';
 
 const ICONS: Record<ClusterType, ComponentType<LucideProps>> = {
   root: CircleUser,
   education: GraduationCap,
   experience: Briefcase,
+  projects: FolderGit2,
   honors: Trophy,
   skills: CodeXml,
   contact: Mail,

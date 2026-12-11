@@ -415,7 +415,11 @@ export default function GraphCanvas({
         const fontSize = px / scale;
         const weight = n.kind === 'leaf' ? (isOrigin || isSelected ? 600 : 500) : 700;
         const text = n.shortLabel ?? n.label;
-        ctx.font = `${weight} ${fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
+        const fontFamily =
+          n.kind === 'leaf'
+            ? '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif'
+            : '"Space Grotesk", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
+        ctx.font = `${weight} ${fontSize}px ${fontFamily}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         const ty = y + r + (n.kind === 'cluster' ? 4.5 : 3) + 2 / scale;
